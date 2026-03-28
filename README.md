@@ -1,0 +1,2 @@
+# FitCoach-AI
+Fitness assistant
