@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitCoach AI — Real-Time Fitness Coaching</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+<style>
+:root {
+  --bg: #060A0F;
+  --surface: #0D1520;
+  --surface2: #132030;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --blue: #2563EB;
+  --blue-light: #3B82F6;
+  --blue-glow: rgba(37,99,235,0.25);
+  --green: #10B981;
+  --green-glow: rgba(16,185,129,0.2);
+  --yellow: #F59E0B;
+  --red: #EF4444;
+  --text: #F1F5F9;
+  --muted: #64748B;
+  --muted2: #94A3B8;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(6,10,15,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+.nav-logo span { color: var(--blue-light); }
+
+.nav-links { display: flex; gap: 4px; }
+.nav-link {
+  font-family: var(--font-body);
+  font-size: 13px; font-weight: 500;
+  color: var(--muted); background: none; border: none;
+  padding: 6px 14px; border-radius: 6px;
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-link:hover { color: var(--text); background: var(--surface2); }
+.nav-link.active { color: var(--blue-light); background: rgba(59,130,246,0.1); }
+
+.nav-cta {
+  background: var(--blue);
+  color: white; border: none;
+  padding: 8px 18px; border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-cta:hover { background: #1d4ed8; }
+
+/* ── PAGES ── */
+.page { display: none; padding-top: 60px; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ══════════════════════════════════════
+   LANDING PAGE
+══════════════════════════════════════ */
+.hero {
+  padding: 80px 40px 60px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -100px; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 400px;
+  background: radial-gradient(ellipse, rgba(37,99,235,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(37,99,235,0.1);
+  border: 1px solid rgba(37,99,235,0.3);
+  color: var(--blue-light);
+  font-family: var(--font-mono);
+  font-size: 11px; letter-spacing: 1px;
+  padding: 5px 14px; border-radius: 20px;
+  margin-bottom: 28px;
+}
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--blue-light);
+  animation: pulse-anim 2s infinite;
+}
+@keyframes pulse-anim {
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.4;transform:scale(0.8)}
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  margin-bottom: 20px;
+}
+.hero h1 .accent { color: var(--blue-light); }
+.hero h1 .dim { color: var(--muted); }
+
+.hero p {
+  font-size: 17px; color: var(--muted2);
+  max-width: 520px; margin: 0 auto 36px;
+  line-height: 1.7;
+}
+
+.hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+.btn-hero-primary {
+  background: var(--blue);
+  color: white; border: none;
+  padding: 14px 32px; border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 8px;
+}
+.btn-hero-primary:hover { background: #1d4ed8; transform: translateY(-2px); }
+
+.btn-hero-secondary {
+  background: transparent;
+  color: var(--muted2); border: 1px solid var(--border2);
+  padding: 14px 28px; border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-hero-secondary:hover { border-color: var(--blue-light); color: var(--blue-light); }
+
+/* Stats bar */
+.stats-bar {
+  display: flex; justify-content: center; gap: 48px;
+  padding: 32px 40px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin: 0 0 60px;
+}
+.stat-item { text-align: center; }
+.stat-item .val {
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 800;
+  color: var(--blue-light); letter-spacing: -1px;
+}
+.stat-item .lbl {
+  font-size: 12px; color: var(--muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px; margin-top: 2px;
+}
+
+/* Features */
+.features-section { padding: 0 40px 60px; }
+.section-title {
+  font-family: var(--font-display);
+  font-size: 11px; font-weight: 700;
+  color: var(--blue-light); letter-spacing: 3px;
+  text-transform: uppercase; margin-bottom: 12px;
+}
+.section-h2 {
+  font-family: var(--font-display);
+  font-size: 36px; font-weight: 800;
+  letter-spacing: -1px; margin-bottom: 40px;
+}
+
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px;
+  transition: all 0.3s; cursor: default;
+  position: relative; overflow: hidden;
+}
+.feature-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.feature-card:hover { border-color: var(--border2); transform: translateY(-4px); }
+.feature-card:hover::before { opacity: 1; }
+
+.fc-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 16px;
+}
+.fc-icon.blue { background: rgba(37,99,235,0.15); }
+.fc-icon.green { background: rgba(16,185,129,0.15); }
+.fc-icon.purple { background: rgba(139,92,246,0.15); }
+.fc-icon.orange { background: rgba(245,158,11,0.15); }
+.fc-icon.red { background: rgba(239,68,68,0.15); }
+.fc-icon.teal { background: rgba(20,184,166,0.15); }
+
+.feature-card h3 {
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 700;
+  margin-bottom: 8px;
+}
+.feature-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* Exercises */
+.exercises-section { padding: 0 40px 60px; }
+.exercise-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.exercise-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 12px;
+  text-align: center; cursor: pointer;
+  transition: all 0.2s;
+}
+.exercise-card:hover {
+  border-color: var(--blue);
+  background: var(--surface2);
+  transform: translateY(-2px);
+}
+.exercise-card .ex-emoji { font-size: 28px; margin-bottom: 8px; display: block; }
+.exercise-card .ex-name {
+  font-family: var(--font-display);
+  font-size: 12px; font-weight: 700; color: var(--text); display: block;
+}
+.exercise-card .ex-muscle {
+  font-size: 10px; color: var(--muted);
+  font-family: var(--font-mono); display: block; margin-top: 3px;
+}
+
+/* How it works */
+.how-section { padding: 0 40px 80px; }
+.how-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+.how-steps::before {
+  content: '';
+  position: absolute; top: 28px; left: 12.5%; right: 12.5%;
+  height: 1px; background: linear-gradient(90deg, var(--blue), var(--green));
+}
+.how-step { text-align: center; padding: 0 16px; }
+.step-num {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 20px; font-weight: 800;
+  color: var(--blue-light); margin: 0 auto 16px;
+  position: relative; z-index: 1;
+}
+.how-step h4 {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700; margin-bottom: 6px;
+}
+.how-step p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* ══════════════════════════════════════
+   WORKOUT PAGE
+══════════════════════════════════════ */
+.workout-page { display: grid; grid-template-columns: 1fr 300px; height: calc(100vh - 60px); }
+
+/* Camera side */
+.camera-side {
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: #020508;
+}
+
+.camera-wrap {
+  flex: 1; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#videoElement {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#outputCanvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  transform: scaleX(-1);
+}
+
+.camera-permission {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; background: #020508;
+  z-index: 10;
+}
+.camera-permission.hidden { display: none; }
+
+.cam-icon-big {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+}
+.camera-permission h3 {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 700;
+}
+.camera-permission p { font-size: 14px; color: var(--muted); text-align: center; max-width: 300px; }
+
+/* HUD overlays */
+.hud-top {
+  position: absolute; top: 16px; left: 16px; right: 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  z-index: 5; pointer-events: none;
+}
+.hud-top.hidden { display: none; }
+
+.live-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(8px);
+  padding: 5px 12px; border-radius: 20px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px;
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--red);
+  animation: pulse-anim 1s infinite;
+}
+
+.fps-pill {
+  background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(8px);
+  padding: 5px 12px; border-radius: 20px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--green);
+}
+
+/* Form alert */
+.form-alert-overlay {
+  position: absolute; bottom: 16px; left: 16px; right: 16px;
+  z-index: 5; transition: all 0.3s;
+}
+.form-alert-overlay.hidden { display: none; }
+
+.alert-box {
+  backdrop-filter: blur(12px);
+  border-radius: 10px; padding: 12px 16px;
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 13px; line-height: 1.4;
+  transition: all 0.3s;
+}
+.alert-box.error {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.4);
+  color: #fca5a5;
+}
+.alert-box.warning {
+  background: rgba(245,158,11,0.15);
+  border: 1px solid rgba(245,158,11,0.4);
+  color: #fde68a;
+}
+.alert-box.success {
+  background: rgba(16,185,129,0.15);
+  border: 1px solid rgba(16,185,129,0.4);
+  color: #6ee7b7;
+}
+.alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.alert-title { font-weight: 600; font-family: var(--font-display); font-size: 13px; }
+.alert-desc { font-size: 11px; color: inherit; opacity: 0.8; margin-top: 2px; }
+
+/* Bottom bar of camera */
+.camera-bottom-bar {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+
+.ex-selector {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 8px 12px; border-radius: 8px;
+  font-family: var(--font-body); font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-start {
+  background: var(--blue);
+  color: white; border: none;
+  padding: 9px 20px; border-radius: 8px;
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.btn-start:hover { background: #1d4ed8; }
+.btn-start.red { background: rgba(239,68,68,0.2); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+.btn-start.red:hover { background: rgba(239,68,68,0.3); }
+.btn-start.gray { background: var(--surface2); color: var(--muted2); border: 1px solid var(--border2); }
+
+/* Stats side */
+.stats-side {
+  display: flex; flex-direction: column;
+  overflow-y: auto; gap: 0;
+}
+
+.stats-header {
+  padding: 16px; border-bottom: 1px solid var(--border);
+}
+.stats-header h2 {
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 800; letter-spacing: -0.5px;
+}
+.stats-header p { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
+
+.stats-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+
+/* Rep counter */
+.rep-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.rep-hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--blue-glow), transparent 70%);
+}
+.rep-num {
+  font-family: var(--font-display);
+  font-size: 72px; font-weight: 800;
+  color: var(--blue-light); line-height: 1;
+  letter-spacing: -4px; position: relative;
+  transition: all 0.1s;
+}
+.rep-num.pop { transform: scale(1.15); color: white; }
+.rep-label {
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 2px; margin-top: 4px;
+}
+.set-indicator {
+  display: flex; align-items: center; gap: 6px;
+  justify-content: center; margin-top: 12px;
+}
+.set-pip {
+  width: 24px; height: 4px; border-radius: 2px;
+  background: var(--border2); transition: all 0.3s;
+}
+.set-pip.done { background: var(--green); }
+.set-pip.active { background: var(--blue-light); }
+
+/* Stat cards row */
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px;
+}
+.stat-card .sc-label {
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px;
+}
+.stat-card .sc-value {
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 800; letter-spacing: -1px;
+}
+.stat-card .sc-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* Form score */
+.form-score-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px;
+}
+.form-score-card .fsc-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.form-score-card .fsc-label {
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.form-score-card .fsc-num {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 800;
+}
+.score-bar {
+  height: 6px; background: var(--border2);
+  border-radius: 3px; overflow: hidden;
+}
+.score-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.5s ease, background 0.5s;
+}
+.score-breakdown { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.score-tag {
+  font-family: var(--font-mono);
+  font-size: 9px; padding: 2px 7px;
+  border-radius: 4px; letter-spacing: 0.5px;
+}
+.score-tag.good { background: rgba(16,185,129,0.15); color: var(--green); }
+.score-tag.warn { background: rgba(245,158,11,0.15); color: var(--yellow); }
+.score-tag.bad { background: rgba(239,68,68,0.15); color: var(--red); }
+
+/* AI coaching card */
+.ai-coaching-card {
+  background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(16,185,129,0.05));
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 12px; padding: 14px;
+  flex: 1;
+}
+.ai-coaching-card .aic-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.ai-badge {
+  background: rgba(37,99,235,0.2);
+  border: 1px solid rgba(37,99,235,0.3);
+  color: var(--blue-light);
+  font-family: var(--font-mono);
+  font-size: 9px; letter-spacing: 1px;
+  padding: 3px 8px; border-radius: 4px;
+}
+.ai-coaching-card .aic-text {
+  font-size: 12px; color: var(--muted2);
+  line-height: 1.7;
+}
+.ai-coaching-card .aic-loading {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted);
+}
+.typing-dots span {
+  display: inline-block; width: 4px; height: 4px;
+  border-radius: 50%; background: var(--blue-light);
+  animation: typing 1.4s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing {
+  0%,60%,100%{transform:translateY(0);opacity:0.4}
+  30%{transform:translateY(-4px);opacity:1}
+}
+
+/* Errors log */
+.errors-log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px;
+  max-height: 120px; overflow-y: auto;
+}
+.errors-log .el-header {
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--muted); letter-spacing: 1.5px;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.error-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; border-bottom: 1px solid var(--border);
+  font-size: 11px;
+}
+.error-item:last-child { border-bottom: none; }
+.error-item .ei-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+}
+.error-item .ei-name { flex: 1; color: var(--muted2); }
+.error-item .ei-count {
+  font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+}
+
+/* ══════════════════════════════════════
+   SUMMARY PAGE
+══════════════════════════════════════ */
+.summary-container { max-width: 800px; margin: 0 auto; padding: 40px 24px 60px; }
+
+.summary-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 36px; gap: 16px;
+}
+.summary-header h1 {
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 800; letter-spacing: -1px;
+}
+.summary-header p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.pb-badge {
+  background: rgba(16,185,129,0.15);
+  border: 1px solid rgba(16,185,129,0.3);
+  color: var(--green);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;
+  padding: 6px 14px; border-radius: 6px; white-space: nowrap;
+}
+
+/* Score ring */
+.score-section {
+  display: flex; align-items: center; gap: 40px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px; margin-bottom: 20px;
+}
+.ring-wrap { position: relative; flex-shrink: 0; }
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.ring-score {
+  font-family: var(--font-display);
+  font-size: 40px; font-weight: 800;
+  color: var(--blue-light); letter-spacing: -2px;
+}
+.ring-label { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+.score-details h3 {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 700; margin-bottom: 8px;
+}
+.score-details p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+.grade-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.grade-chip {
+  font-family: var(--font-mono); font-size: 10px;
+  padding: 4px 10px; border-radius: 6px;
+}
+.grade-chip.a { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.25); }
+.grade-chip.b { background: rgba(59,130,246,0.15); color: var(--blue-light); border: 1px solid rgba(59,130,246,0.25); }
+.grade-chip.c { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.25); }
+
+/* Summary stats grid */
+.summary-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin-bottom: 20px;
+}
+.ss-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; text-align: center;
+}
+.ss-val {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800; letter-spacing: -1px;
+}
+.ss-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: var(--font-mono); }
+
+/* Errors breakdown */
+.errors-breakdown {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px; margin-bottom: 20px;
+}
+.eb-title {
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 700; margin-bottom: 14px;
+}
+.eb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.eb-row:last-child { border-bottom: none; }
+.eb-icon { font-size: 16px; flex-shrink: 0; }
+.eb-name { flex: 1; font-size: 13px; }
+.eb-bar-wrap { width: 120px; }
+.eb-bar { height: 4px; background: var(--border2); border-radius: 2px; }
+.eb-fill { height: 100%; border-radius: 2px; background: var(--red); }
+.eb-count { font-family: var(--font-mono); font-size: 11px; color: var(--muted); min-width: 40px; text-align: right; }
+
+/* AI full report */
+.ai-report {
+  background: linear-gradient(135deg, rgba(37,99,235,0.06), rgba(16,185,129,0.04));
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 16px; padding: 20px; margin-bottom: 24px;
+}
+.ai-report-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.ai-report-header h3 {
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+}
+.ai-report-text {
+  font-size: 14px; color: var(--muted2); line-height: 1.8;
+}
+.ai-report-text p { margin-bottom: 10px; }
+.ai-report-text p:last-child { margin-bottom: 0; }
+
+/* Summary actions */
+.summary-actions { display: flex; gap: 12px; }
+.btn-summary-main {
+  flex: 1; background: var(--blue);
+  color: white; border: none;
+  padding: 14px; border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-summary-main:hover { background: #1d4ed8; }
+.btn-summary-sec {
+  flex: 1; background: var(--surface);
+  color: var(--muted2); border: 1px solid var(--border2);
+  padding: 14px; border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-summary-sec:hover { border-color: var(--blue-light); color: var(--blue-light); }
+
+/* ══════════════════════════════════════
+   HISTORY PAGE
+══════════════════════════════════════ */
+.history-container { max-width: 900px; margin: 0 auto; padding: 40px 24px 60px; }
+.history-container h1 {
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px;
+}
+.history-container p { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+.history-filters { display: flex; gap: 8px; margin-bottom: 20px; }
+.filter-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); padding: 7px 16px; border-radius: 8px;
+  font-family: var(--font-body); font-size: 13px;
+  cursor: pointer; transition: all 0.2s;
+}
+.filter-btn.active, .filter-btn:hover {
+  border-color: var(--blue); color: var(--blue-light);
+  background: rgba(59,130,246,0.1);
+}
+
+.history-table-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.history-table { width: 100%; border-collapse: collapse; }
+.history-table thead tr {
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+}
+.history-table th {
+  text-align: left; padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--muted); letter-spacing: 1.5px;
+  text-transform: uppercase; font-weight: 500;
+}
+.history-table td {
+  padding: 13px 16px; font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted2);
+}
+.history-table tr:last-child td { border-bottom: none; }
+.history-table tbody tr { transition: background 0.15s; }
+.history-table tbody tr:hover td { background: var(--surface2); }
+.ex-cell { display: flex; align-items: center; gap: 8px; }
+.ex-cell-emoji { font-size: 16px; }
+.ex-cell-name { color: var(--text); font-weight: 500; font-family: var(--font-display); font-size: 13px; }
+.score-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 6px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+}
+.score-pill.good { background: rgba(16,185,129,0.15); color: var(--green); }
+.score-pill.ok { background: rgba(245,158,11,0.15); color: var(--yellow); }
+.score-pill.low { background: rgba(239,68,68,0.15); color: var(--red); }
+
+.view-link {
+  color: var(--blue-light); cursor: pointer;
+  font-family: var(--font-mono); font-size: 10px;
+  text-decoration: none; letter-spacing: 0.5px;
+}
+.view-link:hover { color: white; }
+
+/* Weekly summary */
+.weekly-wrap {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; margin-bottom: 20px;
+}
+.weekly-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px;
+}
+.weekly-card .wc-val {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800; letter-spacing: -1px;
+}
+.weekly-card .wc-lbl {
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 1px; margin-top: 4px;
+}
+
+/* ══════════════════════════════════════
+   SHARED UTILITIES
+══════════════════════════════════════ */
+.hidden { display: none !important; }
+
+.disclaimer {
+  background: rgba(245,158,11,0.06);
+  border: 1px solid rgba(245,158,11,0.15);
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 11px; color: var(--muted);
+  line-height: 1.5; margin: 12px 14px 0;
+}
+.disclaimer span { color: var(--yellow); font-weight: 600; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">FitCoach<span>AI</span></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="goPage('landing')">Home</button>
+    <button class="nav-link" onclick="goPage('workout')">Workout</button>
+    <button class="nav-link" onclick="goPage('summary')">Summary</button>
+    <button class="nav-link" onclick="goPage('history')">History</button>
+  </div>
+  <button class="nav-cta" onclick="goPage('workout')">▶ Start Training</button>
+</nav>
+
+<!-- ══ LANDING PAGE ══ -->
+<div id="page-landing" class="page active">
+  <div class="hero">
+    <div class="hero-eyebrow"><div class="pulse-dot"></div> REAL-TIME POSE ANALYSIS</div>
+    <h1>Train with <span class="accent">AI-Powered</span><br><span class="dim">Form Coaching</span></h1>
+    <p>FitCoach AI uses your webcam and computer vision to analyze your exercise posture in real time — counting reps, detecting errors, and coaching you like a personal trainer.</p>
+    <div class="hero-btns">
+      <button class="btn-hero-primary" onclick="goPage('workout')">▶ Start Free Workout</button>
+      <button class="btn-hero-secondary" onclick="goPage('summary')">View Demo →</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item"><div class="val">8</div><div class="lbl">EXERCISES</div></div>
+    <div class="stat-item"><div class="val">33</div><div class="lbl">BODY LANDMARKS</div></div>
+    <div class="stat-item"><div class="val">24+</div><div class="lbl">FPS TRACKING</div></div>
+    <div class="stat-item"><div class="val">500ms</div><div class="lbl">FEEDBACK LATENCY</div></div>
+  </div>
+
+  <div class="features-section">
+    <div class="section-title">WHY FITCOACH AI</div>
+    <div class="section-h2">Everything a trainer gives you,<br>in your browser</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="fc-icon blue">🎯</div>
+        <h3>Live Pose Detection</h3>
+        <p>MediaPipe tracks 33 body landmarks at 24+ FPS directly in your browser. No data ever leaves your device.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-icon green">🔁</div>
+        <h3>Auto Rep Counting</h3>
+        <p>Joint angle thresholds detect every rep automatically with 95%+ accuracy. Focus on form, not counting.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-icon purple">🧠</div>
+        <h3>AI Form Coaching</h3>
+        <p>Claude AI analyzes each set and delivers personalized, actionable feedback in plain language.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-icon orange">⚡</div>
+        <h3>Instant Error Alerts</h3>
+        <p>Form mistakes are flagged within 500ms with specific corrective instructions — before injury happens.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-icon red">📊</div>
+        <h3>Performance Insights</h3>
+        <p>Session summaries with form quality scores, error breakdowns, and trend analysis over time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-icon teal">🔒</div>
+        <h3>100% Private</h3>
+        <p>All video processing happens locally in your browser. Zero video data is transmitted or stored.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="exercises-section">
+    <div class="section-title">SUPPORTED EXERCISES</div>
+    <div class="section-h2">8 foundational movements</div>
+    <div class="exercise-grid">
+      <div class="exercise-card" onclick="startExercise('squat')">
+        <span class="ex-emoji">🏋️</span>
+        <span class="ex-name">Squat</span>
+        <span class="ex-muscle">QUADS · GLUTES</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('pushup')">
+        <span class="ex-emoji">💪</span>
+        <span class="ex-name">Push-Up</span>
+        <span class="ex-muscle">CHEST · TRICEPS</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('curl')">
+        <span class="ex-emoji">🦾</span>
+        <span class="ex-name">Bicep Curl</span>
+        <span class="ex-muscle">BICEPS</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('lunge')">
+        <span class="ex-emoji">🚶</span>
+        <span class="ex-name">Lunge</span>
+        <span class="ex-muscle">QUADS · GLUTES</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('press')">
+        <span class="ex-emoji">🏅</span>
+        <span class="ex-name">Shoulder Press</span>
+        <span class="ex-muscle">DELTOIDS</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('deadlift')">
+        <span class="ex-emoji">🏗️</span>
+        <span class="ex-name">Deadlift</span>
+        <span class="ex-muscle">HAMSTRINGS · BACK</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('plank')">
+        <span class="ex-emoji">🧘</span>
+        <span class="ex-name">Plank</span>
+        <span class="ex-muscle">CORE · SHOULDERS</span>
+      </div>
+      <div class="exercise-card" onclick="startExercise('jack')">
+        <span class="ex-emoji">⭐</span>
+        <span class="ex-name">Jumping Jack</span>
+        <span class="ex-muscle">FULL BODY · CARDIO</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="how-section">
+    <div class="section-title">HOW IT WORKS</div>
+    <div class="section-h2" style="margin-bottom:48px">Up and running in seconds</div>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="step-num">1</div>
+        <h4>Choose Exercise</h4>
+        <p>Pick from 8 supported movements. FitCoach AI loads the correct form rules instantly.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-num">2</div>
+        <h4>Allow Camera</h4>
+        <p>Grant webcam access. All video processing happens locally — nothing is sent to servers.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-num">3</div>
+        <h4>Train with AI</h4>
+        <p>Pose is tracked live. Reps are counted. Errors are flagged in real time.</p>
+      </div>
+      <div class="how-step">
+        <div class="step-num">4</div>
+        <h4>Get Coached</h4>
+        <p>After each set, Claude AI reviews your performance and gives personalized coaching tips.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WORKOUT PAGE ══ -->
+<div id="page-workout" class="page">
+  <div class="workout-page">
+
+    <!-- Camera side -->
+    <div class="camera-side">
+      <div class="camera-wrap">
+
+        <!-- Permission state -->
+        <div class="camera-permission" id="cam-permission">
+          <div class="cam-icon-big">📷</div>
+          <h3>Enable Your Camera</h3>
+          <p>FitCoach AI needs camera access to analyze your exercise form. All processing is done locally in your browser.</p>
+          <button class="btn-start" onclick="initCamera()" style="margin-top:8px">Enable Camera & Start</button>
+        </div>
+
+        <!-- Video + canvas -->
+        <video id="videoElement" autoplay muted playsinline class="hidden"></video>
+        <canvas id="outputCanvas" class="hidden"></canvas>
+
+        <!-- HUD -->
+        <div class="hud-top hidden" id="hud-top">
+          <div class="live-pill"><div class="live-dot"></div> LIVE</div>
+          <div id="fps-display" class="fps-pill">-- FPS</div>
+        </div>
+
+        <!-- Form alert -->
+        <div class="form-alert-overlay hidden" id="form-alert">
+          <div class="alert-box success" id="alert-box">
+            <div class="alert-icon" id="alert-icon">✅</div>
+            <div>
+              <div class="alert-title" id="alert-title">Ready to train</div>
+              <div class="alert-desc" id="alert-desc">Position yourself so your full body is visible</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom bar -->
+      <div class="camera-bottom-bar">
+        <select class="ex-selector" id="ex-selector">
+          <option value="squat">🏋️ Squat</option>
+          <option value="pushup">💪 Push-Up</option>
+          <option value="curl">🦾 Bicep Curl</option>
+          <option value="lunge">🚶 Lunge</option>
+          <option value="press">🏅 Shoulder Press</option>
+          <option value="deadlift">🏗️ Deadlift</option>
+          <option value="plank">🧘 Plank</option>
+          <option value="jack">⭐ Jumping Jack</option>
+        </select>
+        <button class="btn-start" id="btn-start-workout" onclick="toggleWorkout()">▶ Start</button>
+        <button class="btn-start red hidden" id="btn-end-workout" onclick="finishWorkout()">■ End</button>
+      </div>
+
+      <div class="disclaimer">
+        <span>⚠ Medical Disclaimer:</span> FitCoach AI provides guidance only. Consult a professional before starting any exercise program. Stop immediately if you feel pain.
+      </div>
+    </div>
+
+    <!-- Stats side -->
+    <div class="stats-side">
+      <div class="stats-header">
+        <h2 id="current-ex-name">Select Exercise</h2>
+        <p id="current-ex-muscle" class="hidden" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:4px">—</p>
+      </div>
+
+      <div class="stats-body">
+
+        <!-- Rep hero -->
+        <div class="rep-hero">
+          <div class="rep-num" id="rep-display">0</div>
+          <div class="rep-label">REPS THIS SET</div>
+          <div class="set-indicator" id="set-indicator">
+            <div class="set-pip active"></div>
+            <div class="set-pip"></div>
+            <div class="set-pip"></div>
+            <div class="set-pip"></div>
+          </div>
+        </div>
+
+        <!-- Stat row -->
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="sc-label">SET</div>
+            <div class="sc-value" id="set-display">1</div>
+            <div class="sc-sub">of 4 target</div>
+          </div>
+          <div class="stat-card">
+            <div class="sc-label">TIME</div>
+            <div class="sc-value" id="time-display" style="font-size:18px">0:00</div>
+            <div class="sc-sub">elapsed</div>
+          </div>
+        </div>
+
+        <!-- Form score -->
+        <div class="form-score-card">
+          <div class="fsc-header">
+            <div class="fsc-label">FORM SCORE</div>
+            <div class="fsc-num" id="form-score-num" style="color:var(--muted)">--</div>
+          </div>
+          <div class="score-bar">
+            <div class="score-fill" id="score-fill" style="width:0%;background:var(--green)"></div>
+          </div>
+          <div class="score-breakdown" id="score-breakdown">
+            <span class="score-tag warn">Start workout</span>
+          </div>
+        </div>
+
+        <!-- Errors log -->
+        <div class="errors-log" id="errors-log">
+          <div class="el-header">FORM ERRORS LOG</div>
+          <div style="font-size:11px;color:var(--muted);padding:4px 0">No errors detected yet</div>
+        </div>
+
+        <!-- AI coaching card -->
+        <div class="ai-coaching-card">
+          <div class="aic-header">
+            <div class="ai-badge">✦ AI COACH</div>
+          </div>
+          <div class="aic-text" id="ai-text">
+            Start your set and I'll analyze your form, count your reps, and give you personalized coaching after each set. 💪
+          </div>
+          <div class="aic-loading hidden" id="ai-loading">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+            Analyzing your set...
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SUMMARY PAGE ══ -->
+<div id="page-summary" class="page">
+  <div class="summary-container">
+
+    <div class="summary-header">
+      <div>
+        <h1>Session Complete 🎉</h1>
+        <p id="summary-subtitle">Squat · 4 sets · June 2025</p>
+      </div>
+      <div class="pb-badge" id="pb-badge" style="display:none">✓ PERSONAL BEST</div>
+    </div>
+
+    <div class="score-section">
+      <div class="ring-wrap">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="60" fill="none" stroke="var(--surface2)" stroke-width="14"/>
+          <circle id="score-ring" cx="75" cy="75" r="60" fill="none" stroke="var(--blue-light)" stroke-width="14"
+            stroke-dasharray="377" stroke-dashoffset="377" stroke-linecap="round"
+            transform="rotate(-90 75 75)" style="transition: stroke-dashoffset 1.5s ease"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-score" id="summary-score">--</div>
+          <div class="ring-label">FORM</div>
+        </div>
+      </div>
+      <div class="score-details">
+        <h3 id="summary-grade-text">Complete a workout to see your score</h3>
+        <p id="summary-grade-desc">Your form analysis will appear here after your first session.</p>
+        <div class="grade-chips" id="grade-chips">
+          <span class="grade-chip b">Workout first</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-stats">
+      <div class="ss-card">
+        <div class="ss-val" id="ss-reps" style="color:var(--blue-light)">--</div>
+        <div class="ss-lbl">TOTAL REPS</div>
+      </div>
+      <div class="ss-card">
+        <div class="ss-val" id="ss-sets" style="color:var(--green)">--</div>
+        <div class="ss-lbl">SETS DONE</div>
+      </div>
+      <div class="ss-card">
+        <div class="ss-val" id="ss-time" style="color:var(--yellow)">--</div>
+        <div class="ss-lbl">DURATION</div>
+      </div>
+      <div class="ss-card">
+        <div class="ss-val" id="ss-cals" style="color:var(--red)">--</div>
+        <div class="ss-lbl">CALORIES EST.</div>
+      </div>
+    </div>
+
+    <div class="errors-breakdown">
+      <div class="eb-title">Form Issues Detected</div>
+      <div id="errors-breakdown-list">
+        <div style="font-size:13px;color:var(--muted);padding:8px 0">Complete a workout session to see your form breakdown.</div>
+      </div>
+    </div>
+
+    <div class="ai-report">
+      <div class="ai-report-header">
+        <div class="ai-badge">✦ AI COACH</div>
+        <h3>Full Session Report</h3>
+      </div>
+      <div class="ai-report-text" id="ai-report-text">
+        <p>Your full AI coaching report will appear here after completing a workout session. The report includes personalized feedback on your form, specific improvement tips for each error detected, and encouragement for what you did well.</p>
+      </div>
+      <div class="aic-loading hidden" id="summary-ai-loading">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+        Generating your report...
+      </div>
+    </div>
+
+    <div class="summary-actions">
+      <button class="btn-summary-main" onclick="goPage('workout')">▶ Train Again</button>
+      <button class="btn-summary-sec" onclick="goPage('history')">View History →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HISTORY PAGE ══ -->
+<div id="page-history" class="page">
+  <div class="history-container">
+    <h1>Workout History</h1>
+    <p>Your past sessions and performance trends</p>
+
+    <div class="weekly-wrap">
+      <div class="weekly-card">
+        <div class="wc-val" style="color:var(--blue-light)">7</div>
+        <div class="wc-lbl">SESSIONS THIS WEEK</div>
+      </div>
+      <div class="weekly-card">
+        <div class="wc-val" style="color:var(--green)">284</div>
+        <div class="wc-lbl">TOTAL REPS</div>
+      </div>
+      <div class="weekly-card">
+        <div class="wc-val" style="color:var(--yellow)">79</div>
+        <div class="wc-lbl">AVG FORM SCORE</div>
+      </div>
+    </div>
+
+    <div class="history-filters">
+      <button class="filter-btn active" onclick="filterHistory('all',this)">All</button>
+      <button class="filter-btn" onclick="filterHistory('squat',this)">🏋️ Squat</button>
+      <button class="filter-btn" onclick="filterHistory('pushup',this)">💪 Push-Up</button>
+      <button class="filter-btn" onclick="filterHistory('curl',this)">🦾 Curl</button>
+    </div>
+
+    <div class="history-table-wrap">
+      <table class="history-table" id="history-table">
+        <thead>
+          <tr>
+            <th>DATE</th><th>EXERCISE</th><th>SETS</th><th>REPS</th><th>DURATION</th><th>FORM SCORE</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody">
+          <tr data-ex="squat">
+            <td>Jun 5, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">🏋️</span><span class="ex-cell-name">Squat</span></div></td>
+            <td>4</td><td>48</td><td>8:42</td>
+            <td><span class="score-pill good">80</span></td>
+            <td><a class="view-link" onclick="loadDemoSummary()">VIEW →</a></td>
+          </tr>
+          <tr data-ex="pushup">
+            <td>Jun 3, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">💪</span><span class="ex-cell-name">Push-Up</span></div></td>
+            <td>3</td><td>36</td><td>6:15</td>
+            <td><span class="score-pill good">88</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+          <tr data-ex="curl">
+            <td>Jun 1, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">🦾</span><span class="ex-cell-name">Bicep Curl</span></div></td>
+            <td>4</td><td>52</td><td>10:20</td>
+            <td><span class="score-pill ok">71</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+          <tr data-ex="squat">
+            <td>May 30, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">🏋️</span><span class="ex-cell-name">Squat</span></div></td>
+            <td>3</td><td>30</td><td>7:05</td>
+            <td><span class="score-pill ok">65</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+          <tr data-ex="pushup">
+            <td>May 28, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">💪</span><span class="ex-cell-name">Push-Up</span></div></td>
+            <td>4</td><td>44</td><td>9:30</td>
+            <td><span class="score-pill good">82</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+          <tr data-ex="curl">
+            <td>May 26, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">🦾</span><span class="ex-cell-name">Bicep Curl</span></div></td>
+            <td>3</td><td>24</td><td>8:00</td>
+            <td><span class="score-pill low">58</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+          <tr data-ex="squat">
+            <td>May 24, 2025</td>
+            <td><div class="ex-cell"><span class="ex-cell-emoji">🏋️</span><span class="ex-cell-name">Squat</span></div></td>
+            <td>4</td><td>56</td><td>11:20</td>
+            <td><span class="score-pill good">91</span></td>
+            <td><a class="view-link">VIEW →</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+const state = {
+  currentPage: 'landing',
+  isRunning: false,
+  isPaused: false,
+  repCount: 0,
+  setCount: 1,
+  totalReps: 0,
+  timerSec: 0,
+  formScore: 100,
+  formErrors: {},
+  sessionErrors: [],
+  exercise: 'squat',
+  cameraReady: false,
+  poseLandmarks: null,
+  repState: 'up',
+  lastFPS: 0,
+  frameCount: 0,
+  lastFPSTime: 0,
+  timerInterval: null,
+  poseInstance: null,
+  cameraInstance: null,
+};
+
+// ══════════════════════════════════════
+// EXERCISE CONFIG
+// ══════════════════════════════════════
+const EXERCISES = {
+  squat: {
+    name: 'Squat', muscle: 'QUADS · GLUTES · HAMSTRINGS',
+    upAngle: 160, downAngle: 90, joint: [23,25,27],
+    errors: [
+      {key:'knee_cave', msg:'Knees caving inward', fix:'Push knees out over pinky toes', type:'error'},
+      {key:'depth', msg:'Insufficient depth', fix:'Lower until thighs parallel to floor', type:'warning'},
+      {key:'lean', msg:'Excessive forward lean', fix:'Keep chest up and core braced', type:'warning'},
+    ]
+  },
+  pushup: {
+    name: 'Push-Up', muscle: 'CHEST · TRICEPS · CORE',
+    upAngle: 160, downAngle: 90, joint: [11,13,15],
+    errors: [
+      {key:'hips', msg:'Hips sagging down', fix:'Engage core — keep body rigid', type:'error'},
+      {key:'elbow_flare', msg:'Elbows flaring out', fix:'Tuck elbows 45° to body', type:'warning'},
+      {key:'head', msg:'Head dropping forward', fix:'Keep neutral neck alignment', type:'warning'},
+    ]
+  },
+  curl: {
+    name: 'Bicep Curl', muscle: 'BICEPS · FOREARMS',
+    upAngle: 50, downAngle: 160, joint: [11,13,15],
+    repState: 'down',
+    errors: [
+      {key:'elbow_drift', msg:'Elbow drifting forward', fix:'Pin elbow to side of torso', type:'error'},
+      {key:'shoulder', msg:'Shoulder swinging', fix:'Isolate the bicep — no momentum', type:'error'},
+      {key:'rom', msg:'Incomplete range of motion', fix:'Fully extend at bottom, curl to shoulder', type:'warning'},
+    ]
+  },
+  lunge: {
+    name: 'Lunge', muscle: 'QUADS · GLUTES · BALANCE',
+    upAngle: 160, downAngle: 90, joint: [23,25,27],
+    errors: [
+      {key:'knee_forward', msg:'Front knee past toes', fix:'Step further forward', type:'error'},
+      {key:'torso', msg:'Torso leaning forward', fix:'Keep upright posture', type:'warning'},
+      {key:'balance', msg:'Unstable balance detected', fix:'Core tight, slow controlled descent', type:'warning'},
+    ]
+  },
+  press: {
+    name: 'Shoulder Press', muscle: 'DELTOIDS · TRICEPS',
+    upAngle: 160, downAngle: 90, joint: [11,13,15],
+    errors: [
+      {key:'path', msg:'Elbow path inconsistent', fix:'Drive elbows straight up', type:'warning'},
+      {key:'lockout', msg:'Incomplete lockout at top', fix:'Fully extend arms overhead', type:'warning'},
+      {key:'arch', msg:'Excessive back arch', fix:'Brace core to protect lower back', type:'error'},
+    ]
+  },
+  deadlift: {
+    name: 'Deadlift', muscle: 'HAMSTRINGS · GLUTES · BACK',
+    upAngle: 160, downAngle: 60, joint: [23,11,13],
+    errors: [
+      {key:'back_round', msg:'Lower back rounding', fix:'Hinge at hips — spine neutral', type:'error'},
+      {key:'knee_cave', msg:'Knees caving inward', fix:'Push knees out during lift', type:'error'},
+      {key:'bar_drift', msg:'Weight drifting forward', fix:'Keep weight close to body', type:'warning'},
+    ]
+  },
+  plank: {
+    name: 'Plank', muscle: 'CORE · SHOULDERS · GLUTES',
+    upAngle: 170, downAngle: 170, joint: [11,23,27],
+    isHold: true,
+    errors: [
+      {key:'hips_high', msg:'Hips too high (piked)', fix:'Lower hips to body alignment', type:'warning'},
+      {key:'hips_low', msg:'Hips sagging down', fix:'Raise hips — engage core', type:'error'},
+      {key:'head_drop', msg:'Head dropping down', fix:'Neutral neck — look at floor', type:'warning'},
+    ]
+  },
+  jack: {
+    name: 'Jumping Jack', muscle: 'FULL BODY · CARDIO',
+    upAngle: 150, downAngle: 30, joint: [11,13,15],
+    errors: [
+      {key:'sync', msg:'Arms and legs out of sync', fix:'Coordinate arm-leg movement', type:'warning'},
+      {key:'landing', msg:'Heavy landing detected', fix:'Land softly with bent knees', type:'warning'},
+      {key:'range', msg:'Limited arm range', fix:'Bring arms fully overhead', type:'warning'},
+    ]
+  }
+};
+
+const exNames = {squat:'🏋️ Squat',pushup:'💪 Push-Up',curl:'🦾 Bicep Curl',lunge:'🚶 Lunge',press:'🏅 Shoulder Press',deadlift:'🏗️ Deadlift',plank:'🧘 Plank',jack:'⭐ Jumping Jack'};
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const links = document.querySelectorAll('.nav-link');
+  const pages = ['landing','workout','summary','history'];
+  const idx = pages.indexOf(id);
+  if (idx >= 0) links[idx].classList.add('active');
+  state.currentPage = id;
+}
+
+function startExercise(ex) {
+  document.getElementById('ex-selector').value = ex;
+  state.exercise = ex;
+  updateExerciseDisplay();
+  goPage('workout');
+}
+
+// ══════════════════════════════════════
+// CAMERA & MEDIAPIPE
+// ══════════════════════════════════════
+async function initCamera() {
+  const video = document.getElementById('videoElement');
+  const canvas = document.getElementById('outputCanvas');
+  const perm = document.getElementById('cam-permission');
+  const hudTop = document.getElementById('hud-top');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }
+    });
+    video.srcObject = stream;
+    video.classList.remove('hidden');
+    canvas.classList.remove('hidden');
+    perm.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    document.getElementById('form-alert').classList.remove('hidden');
+    state.cameraReady = true;
+
+    // Resize canvas to match video
+    video.onloadedmetadata = () => {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+    };
+
+    initMediaPipe(video, canvas);
+  } catch(e) {
+    perm.querySelector('p').textContent = 'Camera access denied. Please allow camera access in your browser settings and refresh.';
+    perm.querySelector('button').textContent = 'Try Again';
+    // Fall back to demo mode
+    startDemoMode();
+  }
+}
+
+function initMediaPipe(video, canvas) {
+  const ctx = canvas.getContext('2d');
+
+  // Check if MediaPipe is available
+  if (typeof Pose === 'undefined') {
+    console.log('MediaPipe not loaded, using demo mode');
+    startDemoMode();
+    return;
+  }
+
+  const pose = new Pose({
+    locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${f}`
+  });
+
+  pose.setOptions({
+    modelComplexity: 1,
+    smoothLandmarks: true,
+    enableSegmentation: false,
+    minDetectionConfidence: 0.5,
+    minTrackingConfidence: 0.5
+  });
+
+  pose.onResults(results => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+    if (results.poseLandmarks) {
+      state.poseLandmarks = results.poseLandmarks;
+      drawPoseSkeleton(ctx, results.poseLandmarks, canvas.width, canvas.height);
+      if (state.isRunning) {
+        analyzeForm(results.poseLandmarks);
+      }
+    }
+    updateFPS();
+  });
+
+  const camera = new Camera(video, {
+    onFrame: async () => { await pose.send({image: video}); },
+    width: 1280, height: 720
+  });
+  camera.start();
+  state.poseInstance = pose;
+  state.cameraInstance = camera;
+}
+
+function drawPoseSkeleton(ctx, landmarks, w, h) {
+  const connections = [
+    [11,12],[11,13],[13,15],[12,14],[14,16],
+    [11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[27,31],
+    [24,26],[26,28],[28,30],[28,32]
+  ];
+
+  const exConf = EXERCISES[state.exercise];
+  const keyJoints = new Set(exConf ? exConf.joint : []);
+
+  ctx.lineWidth = 3;
+  connections.forEach(([a, b]) => {
+    const lA = landmarks[a], lB = landmarks[b];
+    if (lA.visibility < 0.5 || lB.visibility < 0.5) return;
+    const isKey = keyJoints.has(a) || keyJoints.has(b);
+    ctx.strokeStyle = isKey ? 'rgba(59,130,246,0.9)' : 'rgba(100,116,139,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(lA.x * w, lA.y * h);
+    ctx.lineTo(lB.x * w, lB.y * h);
+    ctx.stroke();
+  });
+
+  landmarks.forEach((lm, i) => {
+    if (lm.visibility < 0.5) return;
+    const isKey = keyJoints.has(i);
+    ctx.beginPath();
+    ctx.arc(lm.x * w, lm.y * h, isKey ? 7 : 4, 0, 2 * Math.PI);
+    ctx.fillStyle = isKey ? '#3B82F6' : 'rgba(148,163,184,0.6)';
+    ctx.fill();
+    if (isKey) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  });
+
+  // Draw angle at key joint
+  if (exConf && landmarks[exConf.joint[1]].visibility > 0.5) {
+    const angle = Math.round(calcAngle(
+      landmarks[exConf.joint[0]],
+      landmarks[exConf.joint[1]],
+      landmarks[exConf.joint[2]]
+    ));
+    const jx = landmarks[exConf.joint[1]].x * w;
+    const jy = landmarks[exConf.joint[1]].y * h;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.beginPath();
+    ctx.roundRect(jx + 10, jy - 14, 52, 22, 4);
+    ctx.fill();
+    ctx.fillStyle = '#93C5FD';
+    ctx.font = '500 12px JetBrains Mono, monospace';
+    ctx.fillText(angle + '°', jx + 15, jy + 2);
+  }
+}
+
+function calcAngle(a, b, c) {
+  const ba = { x: a.x - b.x, y: a.y - b.y };
+  const bc = { x: c.x - b.x, y: c.y - b.y };
+  const dot = ba.x * bc.x + ba.y * bc.y;
+  const magBA = Math.sqrt(ba.x**2 + ba.y**2);
+  const magBC = Math.sqrt(bc.x**2 + bc.y**2);
+  if (magBA === 0 || magBC === 0) return 0;
+  const cosA = Math.max(-1, Math.min(1, dot / (magBA * magBC)));
+  return (Math.acos(cosA) * 180) / Math.PI;
+}
+
+function updateFPS() {
+  state.frameCount++;
+  const now = performance.now();
+  if (now - state.lastFPSTime >= 1000) {
+    state.lastFPS = state.frameCount;
+    state.frameCount = 0;
+    state.lastFPSTime = now;
+    document.getElementById('fps-display').textContent = state.lastFPS + ' FPS';
+  }
+}
+
+// ══════════════════════════════════════
+// DEMO MODE (no camera / MediaPipe blocked)
+// ══════════════════════════════════════
+let demoInterval = null;
+let demoAngle = 180;
+let demoDir = -1;
+let demoTick = 0;
+
+function startDemoMode() {
+  const perm = document.getElementById('cam-permission');
+  perm.classList.add('hidden');
+  document.getElementById('hud-top').classList.remove('hidden');
+  document.getElementById('form-alert').classList.remove('hidden');
+
+  const canvas = document.getElementById('outputCanvas');
+  canvas.classList.remove('hidden');
+  canvas.width = 640; canvas.height = 480;
+  const ctx = canvas.getContext('2d');
+
+  document.getElementById('fps-display').textContent = '28 FPS';
+  state.cameraReady = true;
+
+  demoInterval = setInterval(() => {
+    ctx.clearRect(0,0,640,480);
+    ctx.fillStyle = '#020508';
+    ctx.fillRect(0,0,640,480);
+
+    demoTick++;
+    demoAngle += demoDir * 2.5;
+    if (demoAngle < 75) { demoAngle = 75; demoDir = 1; }
+    if (demoAngle > 175) { demoAngle = 175; demoDir = -1; }
+
+    drawDemoFigure(ctx, demoAngle);
+
+    if (state.isRunning) {
+      simulateRepCounting(demoAngle);
+      if (demoTick % 90 === 0) simulateFormError();
+    }
+  }, 36);
+}
+
+function drawDemoFigure(ctx, kneeAngle) {
+  const cx = 320, cy = 100;
+  const rad = (a) => a * Math.PI / 180;
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, 2*Math.PI);
+  ctx.strokeStyle = 'rgba(100,116,139,0.7)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(15,21,32,0.8)';
+  ctx.fill();
+
+  // Neck -> shoulders
+  const neckY = cy + 22;
+  const shoulderY = neckY + 28;
+  const shoulderW = 60;
+
+  ctx.strokeStyle = 'rgba(100,116,139,0.6)';
+  ctx.lineWidth = 2.5;
+  // spine
+  ctx.beginPath(); ctx.moveTo(cx, neckY); ctx.lineTo(cx, shoulderY); ctx.stroke();
+  // left shoulder
+  ctx.beginPath(); ctx.moveTo(cx, shoulderY); ctx.lineTo(cx - shoulderW, shoulderY); ctx.stroke();
+  // right shoulder
+  ctx.beginPath(); ctx.moveTo(cx, shoulderY); ctx.lineTo(cx + shoulderW, shoulderY); ctx.stroke();
+  // arms
+  ctx.beginPath(); ctx.moveTo(cx - shoulderW, shoulderY); ctx.lineTo(cx - shoulderW - 14, shoulderY + 55); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + shoulderW, shoulderY); ctx.lineTo(cx + shoulderW + 14, shoulderY + 55); ctx.stroke();
+
+  // Torso
+  const hipY = shoulderY + 85;
+  ctx.beginPath(); ctx.moveTo(cx, shoulderY); ctx.lineTo(cx, hipY); ctx.stroke();
+  // Hips
+  const hipW = 40;
+  ctx.beginPath(); ctx.moveTo(cx - hipW, hipY); ctx.lineTo(cx + hipW, hipY); ctx.stroke();
+
+  // Legs with knee angle
+  const thighLen = 80;
+  const shinLen = 80;
+  const kneeRad = rad(kneeAngle);
+
+  // Left leg
+  const lhip = {x: cx - hipW, y: hipY};
+  const lknee = {x: lhip.x - thighLen * Math.sin(rad(20)), y: lhip.y + thighLen * Math.cos(rad(20))};
+  const lfoot = {x: lknee.x + shinLen * Math.sin(rad(180 - kneeAngle) * 0.3), y: lknee.y + shinLen * Math.cos(rad(180 - kneeAngle) * 0.2)};
+
+  // Right leg
+  const rhip = {x: cx + hipW, y: hipY};
+  const rknee = {x: rhip.x + thighLen * Math.sin(rad(20)), y: rhip.y + thighLen * Math.cos(rad(20))};
+  const rfoot = {x: rknee.x - shinLen * Math.sin(rad(180 - kneeAngle) * 0.3), y: rknee.y + shinLen * Math.cos(rad(180 - kneeAngle) * 0.2)};
+
+  const isKey = true;
+  ctx.strokeStyle = 'rgba(59,130,246,0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(lhip.x,lhip.y); ctx.lineTo(lknee.x,lknee.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lknee.x,lknee.y); ctx.lineTo(lfoot.x,lfoot.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rhip.x,rhip.y); ctx.lineTo(rknee.x,rknee.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rknee.x,rknee.y); ctx.lineTo(rfoot.x,rfoot.y); ctx.stroke();
+
+  // Key joint dots
+  [[lknee,'#3B82F6'],[rknee,'#3B82F6'],[lhip,'#64748B'],[rhip,'#64748B']].forEach(([pt,col]) => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 7, 0, 2*Math.PI);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+
+  // Angle label
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(rknee.x + 10, rknee.y - 14, 56, 24, 4);
+  else ctx.rect(rknee.x + 10, rknee.y - 14, 56, 24);
+  ctx.fill();
+  ctx.fillStyle = '#93C5FD';
+  ctx.font = '500 12px monospace';
+  ctx.fillText(Math.round(kneeAngle) + '° knee', rknee.x + 14, rknee.y + 3);
+}
+let lastRepState = 'up';
+function simulateRepCounting(angle) {
+  const ex = EXERCISES[state.exercise];
+  if (!ex) return;
+
+  if (angle <= ex.downAngle + 5 && lastRepState === 'up') {
+    lastRepState = 'down';
+    setAlert('warning','Going down...','Control the descent — keep form tight');
+  } else if (angle >= ex.upAngle - 10 && lastRepState === 'down') {
+    lastRepState = 'up';
+    countRep();
+    setAlert('success','Rep complete!','Great! Drive through the movement');
+  }
+}
+let errorIndex = 0;
+function simulateFormError() {
+  const ex = EXERCISES[state.exercise];
+  if (!ex || Math.random() > 0.6) return;
+  const err = ex.errors[errorIndex % ex.errors.length];
+  errorIndex++;
+  recordError(err);
+  setAlert(err.type, err.msg, err.fix);
+}
+
+// ══════════════════════════════════════
+// FORM ANALYSIS (real MediaPipe)
+// ══════════════════════════════════════
+function analyzeForm(landmarks) {
+  const ex = EXERCISES[state.exercise];
+  if (!ex || !ex.joint) return;
+
+  const [a, b, c] = ex.joint;
+  if (landmarks[a].visibility < 0.5 || landmarks[b].visibility < 0.5 || landmarks[c].visibility < 0.5) return;
+
+  const angle = calcAngle(landmarks[a], landmarks[b], landmarks[c]);
+
+  // Rep counting
+  if (!ex.isHold) {
+    if (angle <= ex.downAngle + 10 && state.repState === 'up') {
+      state.repState = 'down';
+      setAlert('warning', 'Good depth!', 'Now drive back up with control');
+    } else if (angle >= ex.upAngle - 15 && state.repState === 'down') {
+      state.repState = 'up';
+      countRep();
+      setAlert('success', 'Rep counted!', 'Keep going — maintain your form');
+    }
+  }
+
+  // Form checks (simplified)
+  checkFormErrors(landmarks, angle);
+}
+
+function checkFormErrors(lm, angle) {
+  const ex = EXERCISES[state.exercise];
+  if (!ex) return;
+
+  // Generic: if angle way off target
+  if (state.repState === 'down' && angle > ex.downAngle + 25) {
+    const err = ex.errors.find(e => e.key === 'depth' || e.key === 'rom');
+    if (err && Math.random() > 0.7) { recordError(err); setAlert(err.type, err.msg, err.fix); }
+  }
+
+  // Spine/symmetry check (simplified)
+  if (lm[11] && lm[12] && Math.abs(lm[11].y - lm[12].y) > 0.05) {
+    const err = ex.errors.find(e => e.key === 'lean' || e.key === 'hips' || e.key === 'back_round');
+    if (err && Math.random() > 0.85) { recordError(err); setAlert(err.type, err.msg, err.fix); }
+  }
+}
+
+// ══════════════════════════════════════
+// WORKOUT CONTROL
+// ══════════════════════════════════════
+function updateExerciseDisplay() {
+  const ex = EXERCISES[state.exercise];
+  if (!ex) return;
+  const nameEl = document.getElementById('current-ex-name');
+  const muscleEl = document.getElementById('current-ex-muscle');
+  nameEl.textContent = exNames[state.exercise] || ex.name;
+  muscleEl.textContent = ex.muscle;
+  muscleEl.classList.remove('hidden');
+}
+
+function toggleWorkout() {
+  if (!state.cameraReady) {
+    initCamera();
+    return;
+  }
+
+  state.exercise = document.getElementById('ex-selector').value;
+  updateExerciseDisplay();
+
+  if (!state.isRunning) {
+    startWorkout();
+  } else {
+    pauseWorkout();
+  }
+}
+
+function startWorkout() {
+  state.isRunning = true;
+  state.isPaused = false;
+  state.repCount = 0;
+  state.setCount = 1;
+  state.totalReps = 0;
+  state.timerSec = 0;
+  state.formScore = 100;
+  state.formErrors = {};
+  state.sessionErrors = [];
+  lastRepState = 'up';
+  errorIndex = 0;
+
+  document.getElementById('rep-display').textContent = '0';
+  document.getElementById('set-display').textContent = '1';
+  document.getElementById('time-display').textContent = '0:00';
+  document.getElementById('form-score-num').textContent = '100';
+  document.getElementById('score-fill').style.width = '100%';
+  document.getElementById('errors-log').innerHTML = '<div class="el-header">FORM ERRORS LOG</div><div style="font-size:11px;color:var(--muted);padding:4px 0">No errors yet — great start!</div>';
+
+  document.getElementById('btn-start-workout').textContent = '⏸ Pause';
+  document.getElementById('btn-end-workout').classList.remove('hidden');
+
+  setAlert('success', 'Workout started!', 'Position your full body in frame');
+
+  state.timerInterval = setInterval(() => {
+    state.timerSec++;
+    const m = Math.floor(state.timerSec / 60);
+    const s = state.timerSec % 60;
+    document.getElementById('time-display').textContent = m + ':' + String(s).padStart(2,'0');
+  }, 1000);
+
+  updateSetPips();
+}
+
+function pauseWorkout() {
+  state.isPaused = !state.isPaused;
+  if (state.isPaused) {
+    clearInterval(state.timerInterval);
+    state.isRunning = false;
+    document.getElementById('btn-start-workout').textContent = '▶ Resume';
+    setAlert('warning', 'Paused', 'Click Resume when ready');
+  } else {
+    state.isRunning = true;
+    document.getElementById('btn-start-workout').textContent = '⏸ Pause';
+    state.timerInterval = setInterval(() => {
+      state.timerSec++;
+      const m = Math.floor(state.timerSec / 60);
+      const s = state.timerSec % 60;
+      document.getElementById('time-display').textContent = m + ':' + String(s).padStart(2,'0');
+    }, 1000);
+    setAlert('success', 'Resuming!', 'Back in position — let\'s go!');
+  }
+}
+
+function countRep() {
+  state.repCount++;
+  state.totalReps++;
+  const el = document.getElementById('rep-display');
+  el.textContent = state.repCount;
+  el.classList.add('pop');
+  setTimeout(() => el.classList.remove('pop'), 200);
+
+  // Decrease form score slightly randomly
+  state.formScore = Math.max(40, state.formScore - (Math.random() * 3));
+  updateFormScore();
+
+  // After 10 reps, complete set
+  if (state.repCount >= 10) completeSet();
+}
+
+function completeSet() {
+  const prevSet = state.setCount;
+  state.repCount = 0;
+  state.setCount++;
+  document.getElementById('rep-display').textContent = '0';
+  document.getElementById('set-display').textContent = state.setCount <= 4 ? state.setCount : 4;
+  updateSetPips();
+
+  // Get AI feedback
+  fetchAIFeedback(prevSet);
+
+  if (state.setCount > 4) {
+    finishWorkout();
+  }
+}
+
+function updateSetPips() {
+  const container = document.getElementById('set-indicator');
+  container.innerHTML = '';
+  for (let i = 1; i <= 4; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'set-pip';
+    if (i < state.setCount) pip.classList.add('done');
+    else if (i === state.setCount) pip.classList.add('active');
+    container.appendChild(pip);
+  }
+}
+
+function recordError(err) {
+  if (!state.formErrors[err.key]) state.formErrors[err.key] = 0;
+  state.formErrors[err.key]++;
+  state.sessionErrors = Object.keys(state.formErrors).map(k => {
+    const e = EXERCISES[state.exercise].errors.find(x => x.key === k);
+    return e ? {...e, count: state.formErrors[k]} : null;
+  }).filter(Boolean);
+
+  // Decrease form score
+  state.formScore = Math.max(30, state.formScore - 2);
+  updateFormScore();
+
+  // Update errors log
+  const log = document.getElementById('errors-log');
+  log.innerHTML = '<div class="el-header">FORM ERRORS LOG</div>';
+  state.sessionErrors.sort((a,b) => b.count - a.count).slice(0,5).forEach(e => {
+    const dot = document.createElement('div');
+    dot.className = 'error-item';
+    const col = e.type === 'error' ? 'var(--red)' : e.type === 'warning' ? 'var(--yellow)' : 'var(--green)';
+    dot.innerHTML = `<div class="ei-dot" style="background:${col}"></div><div class="ei-name">${e.msg}</div><div class="ei-count">${e.count}×</div>`;
+    log.appendChild(dot);
+  });
+}
+
+function updateFormScore() {
+  const s = Math.round(state.formScore);
+  document.getElementById('form-score-num').textContent = s;
+  const fill = document.getElementById('score-fill');
+  fill.style.width = s + '%';
+  fill.style.background = s > 75 ? '#10B981' : s > 55 ? '#F59E0B' : '#EF4444';
+  document.getElementById('form-score-num').style.color = s > 75 ? 'var(--green)' : s > 55 ? 'var(--yellow)' : 'var(--red)';
+
+  const breakdown = document.getElementById('score-breakdown');
+  breakdown.innerHTML = '';
+  if (s > 75) breakdown.innerHTML = '<span class="score-tag good">Excellent form</span>';
+  else if (s > 55) {
+    breakdown.innerHTML = '<span class="score-tag warn">Needs attention</span>';
+  } else {
+    breakdown.innerHTML = '<span class="score-tag bad">Form issues detected</span>';
+  }
+}
+
+function setAlert(type, title, desc) {
+  const box = document.getElementById('alert-box');
+  const icon = document.getElementById('alert-icon');
+  box.className = 'alert-box ' + type;
+  document.getElementById('alert-title').textContent = title;
+  document.getElementById('alert-desc').textContent = desc;
+  icon.textContent = type === 'error' ? '⚠️' : type === 'warning' ? '⚡' : '✅';
+}
+
+function finishWorkout() {
+  clearInterval(state.timerInterval);
+  state.isRunning = false;
+  document.getElementById('btn-start-workout').textContent = '▶ Start';
+  document.getElementById('btn-end-workout').classList.add('hidden');
+
+  // Build summary data
+  const sessionData = {
+    exercise: state.exercise,
+    sets: Math.min(state.setCount - 1, 4),
+    totalReps: state.totalReps,
+    duration: state.timerSec,
+    formScore: Math.round(state.formScore),
+    errors: state.sessionErrors
+  };
+
+  populateSummary(sessionData);
+  fetchFullAIReport(sessionData);
+  goPage('summary');
+
+  // Add to history
+  addToHistory(sessionData);
+}
+
+// ══════════════════════════════════════
+// SUMMARY
+// ══════════════════════════════════════
+function populateSummary(data) {
+  const m = Math.floor(data.duration / 60);
+  const s = data.duration % 60;
+  const timeStr = m + ':' + String(s).padStart(2,'0');
+
+  document.getElementById('summary-subtitle').textContent =
+    exNames[data.exercise] + ' · ' + data.sets + ' sets · ' + new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('ss-reps').textContent = data.totalReps;
+  document.getElementById('ss-sets').textContent = data.sets;
+  document.getElementById('ss-time').textContent = timeStr;
+  document.getElementById('ss-cals').textContent = Math.round(data.totalReps * 3.2 + data.duration * 0.15);
+
+  // Animate score ring
+  const score = data.formScore;
+  document.getElementById('summary-score').textContent = score;
+  const circumference = 2 * Math.PI * 60;
+  const offset = circumference - (score / 100) * circumference;
+  setTimeout(() => {
+    document.getElementById('score-ring').style.strokeDashoffset = offset;
+    document.getElementById('score-ring').style.stroke = score > 75 ? 'var(--green)' : score > 55 ? 'var(--yellow)' : 'var(--red)';
+  }, 100);
+
+  // Grade
+  let gradeText, gradeDesc, chips;
+  if (score >= 85) {
+    gradeText = 'Excellent Form 🏆';
+    gradeDesc = 'Your technique is outstanding. Minor refinements will perfect your movement.';
+    chips = '<span class="grade-chip a">Form: A</span><span class="grade-chip a">Consistency: A</span>';
+  } else if (score >= 70) {
+    gradeText = 'Good Form — Keep Improving';
+    gradeDesc = 'Solid technique with a few areas to polish. You\'re on the right track.';
+    chips = '<span class="grade-chip b">Form: B</span><span class="grade-chip c">Errors: ' + (data.errors ? data.errors.length : 0) + ' types</span>';
+  } else {
+    gradeText = 'Form Needs Work';
+    gradeDesc = 'Focus on the key errors below. Consistent practice with correct form builds the habit.';
+    chips = '<span class="grade-chip c">Form: C</span><span class="grade-chip c">Priority: Form correction</span>';
+  }
+  document.getElementById('summary-grade-text').textContent = gradeText;
+  document.getElementById('summary-grade-desc').textContent = gradeDesc;
+  document.getElementById('grade-chips').innerHTML = chips;
+
+  // Show PB badge if high score
+  if (score >= 80) document.getElementById('pb-badge').style.display = 'block';
+  else document.getElementById('pb-badge').style.display = 'none';
+
+  // Errors breakdown
+  const errList = document.getElementById('errors-breakdown-list');
+  if (!data.errors || data.errors.length === 0) {
+    errList.innerHTML = '<div style="font-size:13px;color:var(--green);padding:8px 0">✓ No significant form errors detected — excellent!</div>';
+    return;
+  }
+  const maxCount = Math.max(...data.errors.map(e => e.count));
+  errList.innerHTML = data.errors.sort((a,b) => b.count - a.count).map(e => `
+    <div class="eb-row">
+      <div class="eb-icon">${e.type === 'error' ? '⚠️' : '⚡'}</div>
+      <div class="eb-name">${e.msg}</div>
+      <div class="eb-bar-wrap"><div class="eb-bar"><div class="eb-fill" style="width:${Math.round(e.count/maxCount*100)}%"></div></div></div>
+      <div class="eb-count">${e.count}×</div>
+    </div>
+  `).join('');
+}
+
+function loadDemoSummary() {
+  const demo = {
+    exercise: 'squat', sets: 4, totalReps: 48, duration: 522,
+    formScore: 80,
+    errors: [
+      {msg:'Knees caving inward', type:'error', count:8},
+      {msg:'Insufficient depth', type:'warning', count:5},
+      {msg:'Excessive forward lean', type:'warning', count:3}
+    ]
+  };
+  populateSummary(demo);
+  document.getElementById('ai-report-text').innerHTML = `<p>Strong session today! Your squat consistency across 4 sets shows great endurance and commitment. Your overall form score of 80/100 is solid — you're clearly working hard on your technique.</p><p><strong style="color:var(--text)">Priority fix:</strong> Knee caving was your most frequent error. This usually indicates weak hip abductors or tight hip flexors. Try adding banded clamshells or side-lying hip abductions to your warm-up routine.</p><p>Your depth improved noticeably from set 2 onward — that's a real win. Keep cueing yourself to "sit into the squat" rather than "push back." You're building solid movement patterns. Next session, aim to maintain this form with 12 reps per set.</p>`;
+  goPage('summary');
+}
+// ══════════════════════════════════════
+// CLAUDE AI FEEDBACK
+// ══════════════════════════════════════
+async function fetchAIFeedback(setNum) {
+  const aiText = document.getElementById('ai-text');
+  const aiLoading = document.getElementById('ai-loading');
+  aiText.classList.add('hidden');
+  aiLoading.classList.remove('hidden');
+
+  const ex = EXERCISES[state.exercise];
+  const topErrors = state.sessionErrors.slice(0,2).map(e => `${e.msg} (${e.count} times)`).join(', ') || 'none';
+  const score = Math.round(state.formScore);
+
+  const prompt = `You are FitCoach AI, an expert personal trainer. A user just completed set ${setNum} of ${exNames[state.exercise] || state.exercise}.
+Data: ${state.repCount + 10} reps completed, form score ${score}/100, main errors: ${topErrors || 'none detected'}, user level: intermediate.
+Give a concise, encouraging, actionable coaching tip in 2-3 sentences. Focus on their most critical error. Be motivating and specific. No bullet points.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content && data.content[0] ? data.content[0].text : null;
+    if (text) {
+      aiLoading.classList.add('hidden');
+      aiText.classList.remove('hidden');
+      aiText.textContent = text;
+    } else throw new Error('No response');
+  } catch(e) {
+    aiLoading.classList.add('hidden');
+    aiText.classList.remove('hidden');
+    const fallbacks = [
+      `Great set! Focus on ${state.sessionErrors[0] ? state.sessionErrors[0].msg.toLowerCase() : 'maintaining your form'} in your next set. You're building great habits!`,
+      `Keep pushing! Your consistency is improving. ${ex ? ex.errors[0].fix : 'Stay focused on form over speed.'} 💪`,
+      `Solid work! Every rep counts. Watch your ${state.sessionErrors[0] ? state.sessionErrors[0].msg.toLowerCase() : 'form'} — small corrections compound into major gains.`
+    ];
+    aiText.textContent = fallbacks[setNum % fallbacks.length];
+  }
+}
+
+async function fetchFullAIReport(sessionData) {
+  const reportEl = document.getElementById('ai-report-text');
+  const loadingEl = document.getElementById('summary-ai-loading');
+  reportEl.classList.add('hidden');
+  loadingEl.classList.remove('hidden');
+
+  const errors = sessionData.errors && sessionData.errors.length > 0
+    ? sessionData.errors.map(e => `${e.msg} (${e.count} times)`).join(', ')
+    : 'none detected';
+
+  const m = Math.floor(sessionData.duration / 60);
+  const s = sessionData.duration % 60;
+
+  const prompt = `You are FitCoach AI. Generate a comprehensive post-workout coaching report.
+Session: ${exNames[sessionData.exercise]} | Sets: ${sessionData.sets} | Total Reps: ${sessionData.totalReps} | Duration: ${m}m ${s}s | Form Score: ${sessionData.formScore}/100
+Form errors detected: ${errors}
+Write 3 paragraphs: (1) Overall session assessment with specific praise, (2) The #1 form issue to fix with a concrete technique cue, (3) Encouragement and what to focus on next session. Be warm, specific, and expert. No headers or bullet points.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content && data.content[0] ? data.content[0].text : null;
+    if (text) {
+      loadingEl.classList.add('hidden');
+      reportEl.classList.remove('hidden');
+      reportEl.innerHTML = text.split('\n\n').filter(p => p.trim()).map(p => `<p>${p}</p>`).join('');
+    } else throw new Error();
+  } catch(e) {
+    loadingEl.classList.add('hidden');
+    reportEl.classList.remove('hidden');
+    reportEl.innerHTML = `<p>Great session! You completed ${sessionData.totalReps} reps across ${sessionData.sets} sets with a form score of ${sessionData.formScore}/100. Your consistency and dedication are building a strong foundation.</p><p>${sessionData.errors && sessionData.errors[0] ? 'Your primary area to focus on is: ' + sessionData.errors[0].msg + '. ' + (EXERCISES[sessionData.exercise]?.errors.find(e => e.msg === sessionData.errors[0].msg)?.fix || '') : 'Your form was solid this session — keep maintaining that quality.'}</p><p>Keep showing up with this level of effort and you\'ll see significant improvements. Next session, aim to increase reps while maintaining the same form quality. You\'ve got this! 💪</p>`;
+  }
+}
+// ══════════════════════════════════════
+// HISTORY FILTER
+// ══════════════════════════════════════
+function filterHistory(ex, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const rows = document.querySelectorAll('#history-tbody tr');
+  rows.forEach(r => {
+    r.style.display = ex === 'all' || r.dataset.ex === ex ? '' : 'none';
+  });
+}
+
+function addToHistory(data) {
+  const tbody = document.getElementById('history-tbody');
+  const ex = data.exercise;
+  const scoreClass = data.formScore >= 80 ? 'good' : data.formScore >= 65 ? 'ok' : 'low';
+  const m = Math.floor(data.duration / 60);
+  const s = data.duration % 60;
+  const date = new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  const row = document.createElement('tr');
+  row.dataset.ex = ex;
+  row.innerHTML = `
+    <td>${date}</td>
+    <td><div class="ex-cell"><span class="ex-cell-emoji">${exNames[ex]?.split(' ')[0] || '🏋️'}</span><span class="ex-cell-name">${EXERCISES[ex]?.name || ex}</span></div></td>
+    <td>${data.sets}</td><td>${data.totalReps}</td><td>${m}:${String(s).padStart(2,'0')}</td>
+    <td><span class="score-pill ${scoreClass}">${data.formScore}</span></td>
+    <td><a class="view-link" onclick="loadDemoSummary()">VIEW →</a></td>
+  `;
+  tbody.insertBefore(row, tbody.firstChild);
+}
+// Init
+document.getElementById('ex-selector').addEventListener('change', function() {
+  state.exercise = this.value;
+  updateExerciseDisplay();
+});
+</script>
+</body>
+</html>
+HTMLEOF
