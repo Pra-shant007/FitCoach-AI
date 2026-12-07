@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101713"><meta name="description" content="Track your sets with live pose tracking and keep a private workout journal.">
+  <title>FitCoach AI · Workout studio</title><link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/"><i aria-hidden="true">ƒ</i> FitCoach <small>AI</small></a>
+<nav id="mainNav" aria-label="Main navigation" hidden><a id="gymNav" href="#club">Gym</a><a href="#studio">Studio</a><a href="#history">History</a><button id="account">Account</button></nav></div></header>
+<main>
+<section id="welcome"><p class="kicker">FitCoach AI</p><h1>Choose your role<span>.</span></h1><p>Sign in or create an account to enter your workspace.</p>
+<div class="role-grid">
+<button data-role="member"><strong>Member</strong><span>Join your gym and train with live form feedback.</span><small></small></button>
+<button data-role="trainer"><strong>Trainer</strong><span>Connect to your gym with an owner invite and view its equipment.</span><small></small></button>
+<button data-role="owner"><strong>Gym owner / Admin</strong><span>Register your gym, see who joined and manage your machines.</span><small></small></button>
+</div><form id="publicGym" class="panel"><label>Find your gym<select name="gym" required aria-label="Find your gym"></select></label><button class="primary">Continue as a member</button></form><p id="entryStatus" role="status"></p><button id="guestEntry">Explore workouts as guest</button></section>
+<div id="workspace" hidden>
+<section id="club" class="panel" hidden><p class="kicker" id="clubRole"></p><h2 id="clubTitle"></h2><p id="clubInfo"></p>
+<form id="createGym" hidden><div class="pair"><label>Gym name<input name="name" maxlength="80" required></label><label>Area or city<input name="area" maxlength="100" required></label></div><label>Member capacity<input name="capacity" type="number" min="1" max="100000" value="50" required></label><p>Monthly base ₹2,000. Capacity above 50 adds ₹500, above 150 adds ₹1,000. Each machine unit adds ₹100, up to ₹5,000 total.</p><button class="primary">Register gym</button></form>
+<p id="applicationStatus" role="status"></p><form id="joinGym" hidden><label>Registered gyms<select name="gym" required></select></label><div id="applicantDetails"><div class="pair"><label>Full name<input name="fullName" autocomplete="name" maxlength="80"></label><label>Phone or email (optional)<input name="contact" maxlength="100"></label></div><p>Your selected gym owner will see these details to review your request.</p></div><label id="trainerInvite" hidden>Trainer invite code<input name="code" maxlength="32"></label><button class="primary">Request membership</button></form>
+<section id="inbox" hidden><h3 id="inboxTitle" aria-live="polite">Membership requests</h3><ul id="requests"></ul></section>
+<div id="gymDetails" hidden><div class="equipmentList"><h3>Machines</h3><ul id="inventory"></ul></div>
+<form id="machineForm" hidden><h3>Add or update equipment</h3><div class="pair"><label>Machine name<input name="name" maxlength="80" required></label><label>Total quantity<input name="quantity" type="number" min="1" max="999" value="1" required></label></div><label>Movement for demo and live coaching<select name="exercise"></select></label><label>Machine photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button>Save machine</button></form>
+<div id="ownerDetails" hidden><h3>Gym members &amp; trainers</h3><ul id="gymPeople"></ul><p>Trainer invite code <code id="inviteCode"></code></p><h3>Monthly platform bill</h3><p id="bill"></p><button id="checkout" type="button">Open monthly checkout</button><a id="payLink" target="_blank" rel="noopener" hidden>Pay on Razorpay ↗</a></div></div>
+<button id="refreshClub" type="button">Refresh gym</button><p id="clubStatus" role="status"></p></section>
+<section id="baseline" class="panel"><div><p class="kicker">Body &amp; training profile</p><h2 id="baselineTitle">Start with a body check-in</h2><p id="baselineText">Take a full-body photo, add your measurements and choose a goal to build your weekly plan.</p></div><button class="primary" id="openSetup">Analyse my body</button></section>
+<section id="personalPlan" hidden><p class="kicker">Your weekly plan</p><h2 id="planTitle"></h2><div id="planDays"></div></section>
+<section id="studio"><div class="heading"><div><p class="kicker">Training studio</p><h1>Your workout<span>.</span></h1></div><button id="sound" aria-pressed="false">Voice off</button></div>
+<div class="studio"><div class="monitor"><div class="screen"><video muted playsinline hidden></video><canvas id="poseOverlay" hidden></canvas>
+<div class="chip" id="cameraStatus">Camera off</div><div class="standby"><div class="focus" aria-hidden="true">＋</div><h2 id="previewTitle">Camera preview</h2><p id="previewHint">Start a set to turn on pose tracking.</p></div>
+<div id="movementDemo" hidden>
+  <h2>Exercise demo</h2>
+  <div class="view-switch" role="group" aria-label="Demo view"><button type="button" data-view="side">Side view</button><button type="button" data-view="front">Front view</button></div>
+  <canvas width="640" height="428" aria-hidden="true"></canvas>
+  <div class="demo-controls"><button type="button">Pause demo</button>
+    <input type="range" min="0" max="100" value="0" aria-label="Demo rep progress">
+    <output aria-live="off">Start position</output>
+  </div>
+</div></div>
+<progress id="repProgress" value="0" max="10" aria-label="Current set progress"></progress>
+<div class="metrics"><div><span>Set reps</span><strong id="reps">0</strong></div><div><span>Set</span><strong id="set">1 / 3</strong></div><div><span>Active time</span><strong id="time">00:00</strong></div></div></div>
+<div class="panel"><h2>Session setup</h2><figure id="machineReference" hidden><img alt="" hidden><figcaption></figcaption></figure><fieldset id="settings">
+<label>Exercise<select id="exercise"></select></label>
+<div class="pair"><label>Sets<input id="sets" type="number" min="1" max="20" value="3" required></label><label>Reps per set<input id="target" type="number" min="1" max="100" value="10" required></label></div>
+<label>Tracking<select id="mode"><option value="camera">Camera tracking</option><option value="manual">Manual counting</option></select></label></fieldset>
+<div id="coachCard" class="coach-card"><strong id="coachLabel">Curl form coach</strong>
+<p class="cue" id="cue" role="status">Stand side-on with your shoulder, elbow and wrist in view.</p></div>
+<div class="actions"><button class="primary" id="start">Start workout</button><button id="manual" hidden>Add rep</button><button id="finish" hidden>Finish</button></div></div></div>
+<p id="setReview" role="status" hidden></p></section>
+<section class="plan"><div><p class="kicker">Workout plan</p><h2>Build a routine</h2></div><label>Equipment<select id="equipment"><option value="body">Bodyweight</option><option value="weights">Dumbbells</option></select></label><label>Session length<select id="length"><option value="quick">Quick session</option><option value="long">Longer session</option></select></label><div id="routine"></div></section>
+<section id="history"><p class="kicker">Workout journal</p><h2>Last seven days</h2><div id="week" aria-label="Daily rep totals"></div><h2>Recent sessions</h2><p id="historyInfo"></p><div id="logs"></div></section></div></main>
+<footer class="app-actions" aria-label="App options"><button id="installApp" hidden>Install FitCoach</button><button id="shareApp" hidden>Share app</button><span id="appMessage" role="status"></span></footer>
+<dialog id="installHelp" aria-labelledby="installTitle"><h2 id="installTitle">Install FitCoach</h2><p id="installSteps"></p><form method="dialog"><button>Done</button></form></dialog>
+<dialog id="profile"><form id="accountForm"><div class="dialog-head"><h2>Account</h2><button type="button" id="close" aria-label="Close account">×</button></div><p id="accountInfo"></p>
+<div id="fields"><label>Username<input id="username" autocomplete="username" required pattern="[a-zA-Z0-9_\-]{3,32}" title="3–32 letters, numbers, underscores or hyphens"></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required></label></div>
+<p id="authError" role="status"></p><div class="actions"><button class="primary" value="login">Sign in</button><button value="register">Create account</button><button type="button" id="logout" hidden>Sign out</button></div></form></dialog>
+<dialog id="setupDialog" aria-labelledby="setupTitle"><div class="dialog-head"><h2 id="setupTitle">Body check-in</h2><button type="button" id="exitSetup" aria-label="Close check-in">×</button></div>
+<section id="photoStep"><p>Face the camera and include your shoulders, hips and feet. Your photo stays in this browser and is discarded when you close the check-in.</p>
+<video id="snapshotVideo" muted playsinline hidden></video><canvas id="snapshot" hidden aria-label="Your check-in photo"></canvas>
+<div class="actions"><button id="enablePhoto">Open camera</button><button id="capturePhoto" hidden>Take photo</button><label class="file-pick">Choose photo<input id="photoFile" type="file" accept="image/*"></label></div>
+<p id="photoResult" role="status"></p><div class="actions"><button id="photoNext" class="primary" hidden>Continue</button><button id="skipPhoto">Use measurements only</button></div></section>
+<form id="detailsStep" hidden><p>Enter your current measurements and the training schedule you can keep.</p>
+<div class="pair"><label>Height (cm)<input name="height" type="number" step="0.1" min="50" max="280" required></label><label>Weight (kg)<input name="weight" type="number" step="0.1" min="15" max="500" required></label></div>
+<label>Training experience<select name="level"><option value="beginner">Getting started</option><option value="regular">Train regularly</option></select></label>
+<label>Equipment<select name="gear"><option value="body">Bodyweight</option><option value="weights">Dumbbells</option></select></label>
+<div class="pair"><label>Sessions per week<select name="days"><option>2</option><option selected>3</option><option>4</option></select></label><label>Minutes per session<select name="minutes"><option>15</option><option selected>25</option><option>40</option></select></label></div>
+<button class="primary">Choose goal</button></form>
+<form id="goalStep" hidden><label>What do you want to work on?<select name="goal"><option value="form">Improve my form</option><option value="strength">Build strength</option><option value="endurance">Build muscular endurance</option><option value="fitness">Improve general fitness</option></select></label>
+<p>Your goal, equipment, experience and schedule shape the plan. Your entered height and weight are saved as baseline measurements.</p>
+<p id="planError" role="status"></p><div class="actions"><button type="button" id="backDetails">Back</button><button class="primary" id="savePlan">Save profile &amp; build plan</button></div></form>
+</dialog><script type="module" src="/install.js"></script><script type="module" src="/app.js"></script></body></html>
