@@ -2,8 +2,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY package.json server.js gym.js billing.js ./
 COPY public ./public
-RUN mkdir data && chown node:node data
-USER node
+RUN apk add --no-cache su-exec
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["sh", "-ec", "dir=\"${DATA_DIR:-/app/data}\"; mkdir -p \"$dir\"; chown node:node \"$dir\"; exec su-exec node:node node server.js"]
