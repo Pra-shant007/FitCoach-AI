@@ -24,6 +24,7 @@ for (const column of ['reviewed','steady']) {
   if (!columns.some(info => info.name === column)) db.exec('ALTER TABLE workouts ADD COLUMN ' + column + ' INTEGER NOT NULL DEFAULT 0');
 }
 const files = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','text/javascript']],
+ ['/guide',['guide.html','text/html']],
  ['/exercises.js',['exercises.js','text/javascript']],
  ['/demo.js',['demo.js','text/javascript']],
  ['/install.js',['install.js','text/javascript']], ['/sw.js',['sw.js','text/javascript']],

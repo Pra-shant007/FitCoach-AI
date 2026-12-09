@@ -375,6 +375,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 #repProgress::-moz-progress-bar { background: var(--lime); }
 
 #welcome { padding:clamp(44px,10vh,100px) 0; }
+.guide-link { color:var(--lime); text-decoration:underline; text-underline-offset:3px; }
+.guide { max-width:800px; padding-top:32px; line-height:1.55; }
+.guide h1 { margin-bottom:16px; }
+.guide details { padding:0 18px; margin:8px 0; }
+.guide summary { padding:12px 0; cursor:pointer; font-weight:650; }
+.guide ol { padding-left:1.6em; }
+.guide li { padding-left:.25em; margin:.6em 0; }
+.guide li::marker { color:var(--lime); font-weight:700; }
+.guide section { margin:20px 0; }
 #welcome > p:not(.kicker), .role-grid span, #clubInfo { color:var(--muted); }
 .role-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:14px; margin:28px 0; }
 .role-grid button { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:24px; text-align:left; background:var(--card); border-radius:15px; }
