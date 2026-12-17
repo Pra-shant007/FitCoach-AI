@@ -336,7 +336,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
   text-align: center;
 }
 #movementDemo h2 { margin-bottom: 0; }
-#movementDemo canvas {
+#movementDemo canvas, #recoveryDemo canvas {
   display: block;
   position: static;
   width: 100%;
@@ -396,6 +396,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .recovery article h3 { margin:0 0 12px; }
 .recovery article p, #sessionNotes { white-space:pre-wrap; }
 .recovery article button { margin-right:8px; }
+#session { width:min(94vw,490px); padding:clamp(14px,4vw,22px); }
+#session p { margin-bottom:8px; }
+#session p:empty { display:none; }
+#coach { background:#101913; border:1px solid var(--line); border-radius:14px; padding:10px; margin-bottom:10px; font-size:.9rem; }
+#recoveryDemo canvas, #liveView { height:clamp(145px,25dvh,235px); }
+#liveView { position:relative; }
+#recoveryDemo .demo-controls { gap:6px; margin-bottom:10px; }
+#recoveryDemo input { min-width:30px; flex:1; }
+#coach button { padding:8px 10px; }
+#cameraToggle, #liveCue { color:var(--lime); }
+#liveCue[data-warning="true"] { color:#ffb575; }
+#liveCue { margin-top:8px; font-size:1rem; font-weight:600; }
+#coach small, #cameraSetup { color:var(--muted); }
+#coach small { display:block; margin-top:8px; font-size:.8rem; }
+#sideLabel select { display:inline-block; width:auto; margin:0 0 0 6px; padding:7px; }
+#coach .actions { gap:8px; }
+#session #sessionProgress { margin:4px 0 10px; }
 #sourceLine, #planStatus { color:var(--muted); }
 #count { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
 #sessionProgress { width:100%; margin:12px 0 20px; accent-color:var(--lime); }

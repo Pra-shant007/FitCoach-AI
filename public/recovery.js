@@ -1,3 +1,7 @@
+import { createDemo } from './demo.js';
+import { stabilityCheck, track } from './pose.js';
+import { drawRecovery, recoveryMoves } from './recovery-coach.js';
+
 const $ = id => document.getElementById(id);
 const areas = {
   Knee: ['knee','Seated leg extension','Straight-leg raise','Supine hamstring stretch'],
@@ -9,6 +13,8 @@ const areas = {
 };
 const form = $('moveForm'), area = $('area'), movement = $('movement'), dialog = $('session');
 for (const name of Object.keys(areas)) area.add(new Option(name,name));
+const demo = createDemo($('recoveryDemo'),recoveryMoves,drawRecovery);
+for (const name of Object.keys(recoveryMoves)) $('matchMove').add(new Option(name,name));
 
 function showCustom() {
   const custom = movement.value === 'custom';
@@ -100,6 +106,62 @@ form.onsubmit = event => {
     movement:name,unit:$('unit').value,target:Number($('amount').value),notes:$('notes').value});
 };
 
+function sessionCoach(move) {
+  const match = $('matchMove'), toggle = $('cameraToggle'), cue = $('liveCue');
+  const video = $('recoveryVideo'), overlay = $('recoveryOverlay');
+  const builtIn = areas[move.area].slice(1).includes(move.movement);
+  $('matchLabel').hidden = builtIn;
+  match.value = builtIn ? move.movement : '';
+  let name, stop;
+  $('leg').value = '';
+  function message(text, warning = false) {
+    if (cue.textContent !== text) cue.textContent = text;
+    cue.dataset.warning = String(warning);
+  }
+  function reset(error = '') {
+    stop?.();
+    stop = null;
+    if (name) demo(name,name,false);
+    name = match.value;
+    $('coach').hidden = !name;
+    $('liveView').hidden = true;
+    $('leg').disabled = match.disabled = false;
+    toggle.textContent = 'Start live check';
+    message(error,Boolean(error));
+    if (!name) return;
+    const profile = recoveryMoves[name];
+    $('sideLabel').hidden = !profile.leg;
+    $('demoTip').textContent = profile.tip;
+    $('cameraSetup').textContent = profile.setup;
+    demo(name,name,true);
+  }
+  match.onchange = () => reset();
+  toggle.onclick = () => {
+    if (stop) return reset();
+    const profile = recoveryMoves[name];
+    if (profile.leg && !$('leg').value) {
+      message('Choose your working leg first.',true);
+      return $('leg').focus();
+    }
+    const check = stabilityCheck(profile,profile.leg ? Number($('leg').value) : profile.side);
+    demo(name,name,false);
+    overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
+    $('liveView').hidden = false;
+    $('leg').disabled = match.disabled = true;
+    toggle.textContent = 'Camera off · Show demo';
+    message('Starting camera… Hold your prescribed start when ready.');
+    stop = track(video,overlay,check,result => message(result.cue,result.adjusting || result.trackingLost),reset);
+  };
+  reset();
+  function finish() {
+    stop?.();
+    stop = null;
+    if (name) demo(name,name,false);
+    $('coach').hidden = $('matchLabel').hidden = true;
+  }
+  return {finish, pause() { if (stop) reset(); }};
+}
+
 function startSession(move) {
   const timed = move.unit === 'seconds', session = crypto.randomUUID();
   let value = 0, timer, started;
@@ -108,6 +170,7 @@ function startSession(move) {
   $('sessionNotes').textContent = move.notes;
   $('sessionStatus').textContent = '';
   $('sessionProgress').max = move.target;
+  const coach = sessionCoach(move);
   function pause() {
     clearInterval(timer);
     timer = null;
@@ -117,6 +180,7 @@ function startSession(move) {
     $('sessionProgress').value = value;
     if (value === move.target) {
       pause();
+      coach.finish();
       $('advance').textContent = 'Save session';
       $('sessionStatus').textContent = 'Target reached. Rest now.';
     } else {
@@ -136,17 +200,23 @@ function startSession(move) {
     }
     paint();
   };
-  function onVisibility() {
-    if (document.hidden && timer) { pause(); paint(); }
+  function suspend() {
+    pause();
+    coach.pause();
+    paint();
   }
+  function onVisibility() { if (document.hidden) suspend(); }
   document.addEventListener('visibilitychange',onVisibility);
+  window.addEventListener('pagehide',suspend);
   dialog.onclose = () => {
     pause();
+    coach.finish();
+    window.removeEventListener('pagehide',suspend);
     document.removeEventListener('visibilitychange',onVisibility);
   };
   dialog.oncancel = event => { if ($('stopSession').disabled) event.preventDefault(); };
   $('stopSession').onclick = () => dialog.close();
-  paint(); dialog.showModal();
+  paint(); dialog.showModal(); dialog.scrollTop = 0;
 }
 form.inert = true;
 request().then(render).catch(() => {

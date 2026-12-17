@@ -109,10 +109,44 @@ export function counter(exercise) {
       phase === 1 ? 'Tracking your movement.' : 'Move to the starting position.', ...coaching };
   };
 }
+// Check a stable segment or joint against the user's own start, without a rep or range goal.
+export function stabilityCheck({points, setup, correction, focus, tolerance, vertical}, side = 0) {
+  let coach, lastFrame, previousSide;
+  const lost = { trackingLost:true, cue:'Reframe and return to the start. ' + setup };
+  return (landmarks, width, height, now = performance.now()) => {
+    function visible(offset) {
+      return points.every(i => {
+        const p = landmarks?.[i+offset];
+        return p && p.visibility >= .65 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+      });
+    }
+    // A chosen working leg must never silently switch to the resting leg.
+    const offset = side === null ? [previousSide ?? 0, 1-(previousSide ?? 0)].find(visible) : side;
+    if (offset === undefined || !visible(offset)) { coach = null; return lost; }
+    const joints = points.map(i => landmarks[i+offset]);
+    const angle = measure(joints,width,height);
+    const [a,b] = joints;
+    const dx = Math.abs(b.x-a.x)*width, dy = Math.abs(b.y-a.y)*height;
+    if (!Number.isFinite(angle) || Math.hypot(dx,dy) < Math.min(width,height)*.055 ||
+        (vertical !== undefined && vertical !== (dy > dx))) {
+      coach = null;
+      return lost;
+    }
+    if (!coach || previousSide !== offset || now-lastFrame > 800)
+      coach = formCoach({check:{tolerance,correction},setup:'Hold your prescribed start position.'});
+    previousSide = offset;
+    lastFrame = now;
+    const result = coach(angle,true,false,now);
+    if (result.calibrating) return {joints, calibrating:true, cue:'Hold your prescribed start position briefly.'};
+    const drift = difference(angle,result.reference);
+    return {joints, checked:joints, reference:result.reference, adjusting:result.adjusting,
+      cue:result.adjusting ? correction : drift >= tolerance*.55 ? 'Checking ' + focus + '…' : 'Steady ' + focus + '. Nice control.'};
+  };
+}
 // Dispose immediately on pause, including when a permission prompt or model load is pending.
 export function track(video, canvas, exercise, onPose, onError) {
   let active = true, stream, model, frame, sending = false, watchdog;
-  const count = counter(exercise);
+  const count = typeof exercise === 'function' ? exercise : counter(exercise);
   const ctx = canvas.getContext('2d');
   function stop() {
     active = false;

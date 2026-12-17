@@ -34,6 +34,7 @@ for (const column of ['reviewed','steady']) {
 const files = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','text/javascript']],
  ['/guide',['guide.html','text/html']],
  ['/recovery',['recovery.html','text/html']], ['/recovery.js',['recovery.js','text/javascript']],
+ ['/recovery-coach.js',['recovery-coach.js','text/javascript']],
  ['/exercises.js',['exercises.js','text/javascript']],
  ['/demo.js',['demo.js','text/javascript']],
  ['/install.js',['install.js','text/javascript']], ['/sw.js',['sw.js','text/javascript']],

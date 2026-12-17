@@ -148,7 +148,7 @@ function render(ctx,id,t,view) {
   dot(pivot,2.7,lime);
 }
 
-export function createDemo(panel) {
+export function createDemo(panel, catalog = moves, draw = render) {
   const canvas = panel.querySelector('canvas'), ctx = canvas.getContext('2d');
   const toggle = panel.querySelector('.demo-controls button'), seek = panel.querySelector('input');
   const views = panel.querySelectorAll('[data-view]');
@@ -158,9 +158,9 @@ export function createDemo(panel) {
   function paint() {
     const fraction = progress/100;
     const t = (1-Math.cos(2*Math.PI*fraction))/2;
-    render(ctx,id,t,view);
+    draw(ctx,id,t,view);
     seek.value = Math.round(progress);
-    const phase = fraction < .04 || fraction > .96 ? 'Start position' : fraction < .5 ? moves[id].action : 'Return';
+    const phase = fraction < .04 || fraction > .96 ? 'Start position' : fraction < .5 ? catalog[id].action : 'Return';
     panel.querySelector('output').textContent = phase;
     seek.setAttribute('aria-valuetext',phase + ', ' + seek.value + '%');
   }
@@ -187,9 +187,10 @@ export function createDemo(panel) {
   document.addEventListener('visibilitychange',sync);
   return (selected,name,visible) => {
     if (selected===id && enabled===visible) return;
-    if (selected!==id) { progress = 0; id = selected; setView(moves[id].front ? 'front' : 'side'); }
+    if (selected!==id) { progress = 0; id = selected; setView(catalog[id].front ? 'front' : 'side'); }
     enabled = visible; panel.hidden = !visible;
-    panel.querySelector('h2').textContent = name + ' demo';
+    const heading = panel.querySelector('h2');
+    if (heading) heading.textContent = name + ' demo';
     sync();
   };
 }

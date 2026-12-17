@@ -9,7 +9,7 @@
 <header><div class="bar"><a class="brand" href="/"><i aria-hidden="true">ƒ</i> FitCoach <small>AI</small></a><a class="guide-link" href="/">Back to app</a></div></header>
 <main class="recovery">
   <div class="heading"><h1>Recovery<span>.</span></h1></div>
-  <p>Build a routine from the exercises your clinician has cleared for your injury and recovery stage.</p>
+  <p>Start a saved exercise for an animated demo and optional live form check. Use only movements cleared by your clinician.</p>
   <aside class="coach-card">
     <strong>Before you start</strong>
     <p>Stop if an exercise hurts and check with your clinician. After an injury, get emergency care for numbness, a change in shape, or cold or discoloured skin. <a class="guide-link" href="https://www.nhs.uk/conditions/sprains-and-strains/" target="_blank" rel="noopener noreferrer">NHS guidance</a></p>
@@ -43,7 +43,34 @@
   <p class="kicker" id="sessionArea"></p>
   <h2 id="sessionName"></h2>
   <p id="sessionNotes"></p>
-  <p>Stay within your prescribed range. Stop if it hurts.</p>
+  <label id="matchLabel" hidden>Choose an exact demo match for this session
+    <select id="matchMove"><option value="">Manual only</option></select>
+  </label>
+  <section id="coach" hidden aria-label="Recovery coach">
+    <div id="recoveryDemo" hidden>
+      <canvas width="640" height="428" aria-hidden="true"></canvas>
+      <div class="demo-controls">
+        <button>Pause demo</button>
+        <input type="range" min="0" max="100" value="0" aria-label="Demo progress">
+        <output aria-live="off"></output>
+      </div>
+      <p id="demoTip"></p>
+    </div>
+    <div id="liveView" hidden>
+      <video id="recoveryVideo" muted playsinline></video>
+      <canvas id="recoveryOverlay" aria-hidden="true"></canvas>
+    </div>
+    <p id="liveCue" role="status"></p>
+    <p id="cameraSetup"></p>
+    <div class="actions">
+      <label id="sideLabel" hidden>Working leg
+        <select id="leg"><option value="">Choose</option><option value="0">Left</option><option value="1">Right</option></select>
+      </label>
+      <button id="cameraToggle">Start live check</button>
+    </div>
+    <small>Camera estimates one alignment cue on this device. It cannot assess pain or clear an injury.</small>
+  </section>
+  <p>Follow your prescribed range and pace. Stop if it hurts.</p>
   <div id="count"></div>
   <progress id="sessionProgress" aria-label="Session progress"></progress>
   <div class="actions">
