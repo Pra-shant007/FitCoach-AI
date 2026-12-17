@@ -122,6 +122,7 @@ function draw() {
   $('repProgress').max = Number($('target').value) || 1;
   $('repProgress').value = workout?.current || 0;
   $('settings').disabled = !idle;
+  $('recoveryLink').hidden = !idle;
   for (const element of document.querySelectorAll('.machineCoach,#routine button,#planDays button,#openSetup,#equipment,#length,#account')) element.disabled = !idle;
   $('reps').textContent = workout?.current || 0;
   $('set').textContent = (workout?.set || 1) + ' / ' + $('sets').value;

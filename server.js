@@ -15,6 +15,14 @@ const db = new DatabaseSync(resolve(folder, 'fitcoach.sqlite'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
  CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE, salt TEXT, hash TEXT);
  CREATE TABLE IF NOT EXISTS training_profiles(owner INTEGER PRIMARY KEY REFERENCES users(id), details TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS recovery_moves(
+   owner INTEGER NOT NULL REFERENCES users(id), id TEXT NOT NULL, area TEXT NOT NULL,
+   injury TEXT NOT NULL, movement TEXT NOT NULL, notes TEXT NOT NULL, unit TEXT NOT NULL,
+   target INTEGER NOT NULL, PRIMARY KEY(owner,id));
+ CREATE TABLE IF NOT EXISTS recovery_sessions(
+   owner INTEGER NOT NULL, move TEXT NOT NULL, id TEXT NOT NULL, completed TEXT NOT NULL,
+   PRIMARY KEY(owner,id), FOREIGN KEY(owner,move) REFERENCES recovery_moves(owner,id) ON DELETE CASCADE);
+ CREATE INDEX IF NOT EXISTS recovery_log ON recovery_sessions(owner,move,completed);
  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, owner INTEGER REFERENCES users(id), expires INTEGER);
  CREATE TABLE IF NOT EXISTS workouts(owner INTEGER REFERENCES users(id), id TEXT, exercise TEXT,
  reps INTEGER, sets INTEGER, seconds INTEGER, date TEXT, PRIMARY KEY(owner,id));
@@ -25,6 +33,7 @@ for (const column of ['reviewed','steady']) {
 }
 const files = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','text/javascript']],
  ['/guide',['guide.html','text/html']],
+ ['/recovery',['recovery.html','text/html']], ['/recovery.js',['recovery.js','text/javascript']],
  ['/exercises.js',['exercises.js','text/javascript']],
  ['/demo.js',['demo.js','text/javascript']],
  ['/install.js',['install.js','text/javascript']], ['/sw.js',['sw.js','text/javascript']],
@@ -75,11 +84,48 @@ async function input(req,maxSize) {
   } catch {}
   fail(400,'Invalid JSON object.');
 }
+function recoveryPlan(owner) {
+  if (!owner) return [];
+  return db.prepare(`SELECT m.id,m.area,m.injury,m.movement,m.notes,m.unit,m.target,
+    count(s.id) AS sessions,max(s.completed) AS latest
+    FROM recovery_moves m LEFT JOIN recovery_sessions s ON s.owner=m.owner AND s.move=m.id
+    WHERE m.owner=? GROUP BY m.id ORDER BY m.rowid DESC`).all(owner);
+}
+function updateRecovery(user,res,data) {
+  const {action,id,area,injury,movement,notes,unit,target,session} = data;
+  const validId = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
+  const field = (value,max) => typeof value === 'string' && value.length <= max;
+  if (!validId(id)) fail(400,'Invalid exercise ID.');
+  let owner = user?.id;
+  if (action === 'add') {
+    if (!['Knee','Shoulder','Ankle & foot','Hip','Back','Other'].includes(area) ||
+        !field(injury,80) || !field(movement,80) || !movement.trim() || !field(notes,300) ||
+        !['reps','seconds'].includes(unit) || !Number.isSafeInteger(target) || target < 1 || target > 3600)
+      fail(400,'Check your exercise and target.');
+    if (!owner) {
+      owner = db.prepare('INSERT INTO users DEFAULT VALUES').run().lastInsertRowid;
+      issue(res,owner);
+    }
+    db.prepare('INSERT INTO recovery_moves VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO NOTHING')
+      .run(owner,id,area,injury.trim(),movement.trim(),notes.trim(),unit,target);
+  } else {
+    if (!owner || !db.prepare('SELECT 1 FROM recovery_moves WHERE owner=? AND id=?').get(owner,id))
+      fail(404,'Exercise unavailable. Reload your plan.');
+    if (action === 'complete' && validId(session)) {
+      db.prepare('INSERT INTO recovery_sessions VALUES(?,?,?,?) ON CONFLICT(owner,id) DO NOTHING')
+        .run(owner,id,session,new Date().toISOString());
+    } else if (action === 'remove') {
+      db.prepare('DELETE FROM recovery_moves WHERE owner=? AND id=?').run(owner,id);
+    } else fail(400,'Invalid recovery action.');
+  }
+  return recoveryPlan(owner);
+}
 async function api(req,res,path) {
   const session = /(?:^|;\s*)fitcoach=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '');
   const key = session && digest(session[1]);
   const user = key && db.prepare('SELECT users.* FROM sessions JOIN users ON users.id=owner WHERE token=? AND expires>?').get(key, Date.now());
   const ip = req.socket.remoteAddress;
+  if (req.method === 'GET' && path === '/api/recovery') return recoveryPlan(user?.id);
   if (req.method === 'GET' && path === '/api/gym') return workspace(clubs.read(user));
   if (req.method === 'GET' && /^\/api\/gym\/photo\/\d+$/.test(path)) {
     const photo = clubs.photo(user,Number(path.split('/').pop()));
@@ -96,6 +142,10 @@ async function api(req,res,path) {
   }
   if (req.method !== 'POST') fail(404,'Route unavailable.');
   const data = await input(req,path === '/api/gym/machine' && user?.role === 'owner' ? 360000 : 4096);
+  if (path === '/api/recovery') {
+    limit('recovery'+(user?.id || ip),90);
+    return updateRecovery(user,res,data);
+  }
   if (path === '/api/gym/checkout') {
     if (user?.role !== 'owner') fail(403,'Sign in as the gym owner.');
     limit('billing'+user.id,15);
@@ -136,6 +186,13 @@ async function api(req,res,path) {
       if (existing.role !== role) fail(403,'Choose the role used when you created this account.');
       owner = existing.id;
       if (user && !user.name) {
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          db.prepare('INSERT OR IGNORE INTO recovery_moves SELECT ?,id,area,injury,movement,notes,unit,target FROM recovery_moves WHERE owner=?').run(owner,user.id);
+          db.prepare('INSERT OR IGNORE INTO recovery_sessions SELECT ?,move,id,completed FROM recovery_sessions WHERE owner=?').run(owner,user.id);
+          db.prepare('DELETE FROM recovery_moves WHERE owner=?').run(user.id);
+          db.exec('COMMIT');
+        } catch (error) { db.exec('ROLLBACK'); throw error; }
         db.prepare('INSERT OR IGNORE INTO training_profiles SELECT ?,details FROM training_profiles WHERE owner=?').run(owner,user.id);
         db.prepare('INSERT OR IGNORE INTO workouts(owner,id,exercise,reps,sets,seconds,date,reviewed,steady) SELECT ?,id,exercise,reps,sets,seconds,date,reviewed,steady FROM workouts WHERE owner=?')
           .run(owner,user.id);

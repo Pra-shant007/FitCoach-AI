@@ -384,6 +384,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .guide li { padding-left:.25em; margin:.6em 0; }
 .guide li::marker { color:var(--lime); font-weight:700; }
 .guide section { margin:20px 0; }
+.recovery-entry { margin:12px 0 0; }
+.recovery-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:24px; align-items:start; }
+.recovery, #session { line-height:1.45; overflow-wrap:anywhere; }
+.recovery .coach-card p { margin:5px 0 0; }
+.recovery textarea { display:block; width:100%; resize:vertical; padding:10px; margin:5px 0 14px; background:var(--bg); color:inherit; font:inherit; border:1px solid var(--line); border-radius:8px; }
+.recovery :is(select,input) { min-width:0; }
+.recovery .pair { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+.recovery .pair label { min-width:0; }
+.recovery article { margin-bottom:12px; }
+.recovery article h3 { margin:0 0 12px; }
+.recovery article p, #sessionNotes { white-space:pre-wrap; }
+.recovery article button { margin-right:8px; }
+#sourceLine, #planStatus { color:var(--muted); }
+#count { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
+#sessionProgress { width:100%; margin:12px 0 20px; accent-color:var(--lime); }
+#sessionStatus { margin:10px 0 0; }
+@media(max-width:740px) {
+  .recovery-grid { grid-template-columns:minmax(0,1fr); }
+  .bar, #mainNav { flex-wrap:wrap; }
+}
 #welcome > p:not(.kicker), .role-grid span, #clubInfo { color:var(--muted); }
 .role-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:14px; margin:28px 0; }
 .role-grid button { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:24px; text-align:left; background:var(--card); border-radius:15px; }

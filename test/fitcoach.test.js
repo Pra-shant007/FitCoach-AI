@@ -198,6 +198,15 @@ test('private history survives signup, logout, login, retries and server restart
     assert.equal(saved.status,200);
     const cookie = res => res.headers.get('set-cookie').split(';')[0];
     const guest = cookie(saved);
+    const exercise = {action:'add',id:crypto.randomUUID(),area:'Knee',injury:'Left',
+      movement:'Extension',notes:'Follow prescribed range',unit:'reps',target:3};
+    const complete = {action:'complete',id:exercise.id,session:crypto.randomUUID()};
+    assert.equal((await call('recovery',{...exercise,target:0},guest)).status,400);
+    for (const action of [exercise,exercise,complete,complete]) {
+      assert.equal((await call('recovery',action,guest)).status,200);
+    }
+    assert.deepEqual(await (await call('recovery')).json(),[]);
+    assert.equal((await call('recovery',complete)).status,404);
     assert.equal((await call('profile',{...baseline,photo:'extra'},guest)).status,400);
     assert.equal((await call('profile',baseline,guest)).status,200);
     assert.deepEqual((await (await call('history',null,guest)).json()).profile,baseline);
@@ -214,6 +223,11 @@ test('private history survives signup, logout, login, retries and server restart
     await stop(); await start();
     assert.equal((await call('login',{...account,password:'wrong-password'})).status,401);
     const again = cookie(await call('login',account));
+    const plan = await (await call('recovery',null,again)).json();
+    assert.equal(plan.length,1);
+    assert.equal(plan[0].sessions,1);
+    assert.equal(plan[0].injury,'Left');
+    assert.deepEqual(await (await call('recovery',{action:'remove',id:exercise.id},again)).json(),[]);
     const history = await (await call('history',null,again)).json();
     assert.equal(history.name,'tester'); assert.equal(history.workouts[0].id,record.id);
     assert.deepEqual(history.profile,baseline);

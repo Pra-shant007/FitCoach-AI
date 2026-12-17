@@ -13,7 +13,7 @@ self.addEventListener('activate',event => {
 self.addEventListener('fetch',event => {
   const {request} = event;
   const url = new URL(request.url);
-  if (request.method === 'GET' && request.mode === 'navigate' && url.origin === self.location.origin && url.pathname === '/') {
+  if (request.method === 'GET' && request.mode === 'navigate' && url.origin === self.location.origin && ['/', '/recovery'].includes(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => (await caches.open(offlineCache)).match('/offline.html')));
   }
 });

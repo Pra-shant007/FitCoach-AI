@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101713"><title>Recovery · FitCoach AI</title>
+  <link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/"><i aria-hidden="true">ƒ</i> FitCoach <small>AI</small></a><a class="guide-link" href="/">Back to app</a></div></header>
+<main class="recovery">
+  <div class="heading"><h1>Recovery<span>.</span></h1></div>
+  <p>Build a routine from the exercises your clinician has cleared for your injury and recovery stage.</p>
+  <aside class="coach-card">
+    <strong>Before you start</strong>
+    <p>Stop if an exercise hurts and check with your clinician. After an injury, get emergency care for numbness, a change in shape, or cold or discoloured skin. <a class="guide-link" href="https://www.nhs.uk/conditions/sprains-and-strains/" target="_blank" rel="noopener noreferrer">NHS guidance</a></p>
+  </aside>
+  <div class="recovery-grid">
+    <form class="panel" id="moveForm">
+      <h2>Add a recovery exercise</h2>
+      <p>Guest plans stay linked to this browser and move to the account you sign into or create next.</p>
+      <label>Injury area<select id="area" required><option value="">Choose an area</option></select></label>
+      <fieldset id="moveFields" hidden>
+        <label>Injury or side (optional)<input id="injury" maxlength="80" placeholder="e.g. Left ankle sprain"></label>
+        <label>Exercise<select id="movement" required></select></label>
+        <label id="customLabel" hidden>Exercise name<input id="customMove" maxlength="80"></label>
+        <p id="sourceLine">Examples by area. Confirm your exact movement with your physio. <a class="guide-link" id="source" target="_blank" rel="noopener noreferrer">AAOS illustrated guide ↗</a></p>
+        <div class="pair">
+          <label>Track by<select id="unit"><option value="reps">Reps</option><option value="seconds">Seconds</option></select></label>
+          <label>Target<input id="amount" required min="1" max="3600" type="number" inputmode="numeric"></label>
+        </div>
+        <label>Physio instructions (optional)<textarea rows="3" id="notes" maxlength="300" placeholder="Range of motion, rest, frequency…"></textarea></label>
+        <button class="primary" id="addMove">Add exercise</button>
+      </fieldset>
+    </form>
+    <section aria-labelledby="planHeading">
+      <h2 id="planHeading">My recovery plan</h2>
+      <p id="planStatus" role="status">Loading your plan…</p>
+      <div id="moves"></div>
+    </section>
+  </div>
+</main>
+<dialog id="session" aria-labelledby="sessionName">
+  <p class="kicker" id="sessionArea"></p>
+  <h2 id="sessionName"></h2>
+  <p id="sessionNotes"></p>
+  <p>Stay within your prescribed range. Stop if it hurts.</p>
+  <div id="count"></div>
+  <progress id="sessionProgress" aria-label="Session progress"></progress>
+  <div class="actions">
+    <button class="primary" id="advance">Add rep</button>
+    <button id="stopSession">Stop</button>
+  </div>
+  <p role="status" id="sessionStatus"></p>
+</dialog>
+<script type="module" src="/recovery.js"></script>
+</body></html>
