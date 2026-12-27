@@ -1,0 +1,44 @@
+#workspace{padding-bottom:76px}
+#home{margin:32px 0}
+#home .heading,.shortcuts{flex-wrap:wrap}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.hero{background:radial-gradient(ellipse at 110% 0%,#9fe84730,transparent 66%),var(--card)}
+#home .panel{margin:0;min-width:0}
+#hello,#contents,#notice,#desk,#toolTitle{overflow-wrap:anywhere}
+#home .kicker{line-height:1.6}
+#home small,#tip{color:var(--muted)}
+#dock{position:fixed;inset:auto 0 max(10px,env(safe-area-inset-bottom));margin:auto;width:min(96vw,570px);z-index:8;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--card);padding:6px;border-radius:20px;border:1px solid var(--line);box-shadow:0 10px 32px #0004}
+#dock>*{display:block;text-align:center;padding:14px 0;font-size:clamp(11px,3vw,14px);border:none;background:transparent;color:inherit;font-weight:600;border-radius:14px}
+#dock>*:hover,#dock>*:focus,body:has(#history:target) #dock a[href="#history"],body:has(#studio:target) #dock a[href="#studio"]{background:var(--lime);color:#15240b}
+#tool{width:min(94vw,600px);max-height:88dvh;overflow:auto}
+#contents button,#desk button,#clips a,.rep{display:inline-block;margin:4px 6px 4px 0}
+#contents img{display:block;max-width:100%;max-height:310px;margin:12px auto}
+#contents label{margin:14px 0}
+#contents details,#report details{border-top:1px solid var(--line);padding:14px 0;margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+#bodyMap,#report video{position:static;transform:none;display:block;width:100%;height:auto;margin:auto}
+#bodyMap{max-width:36dvh;touch-action:none;background:radial-gradient(circle,#85a68830,transparent 72%);cursor:grab}
+#record{width:auto}
+#report{margin-bottom:30px}
+#report strong{display:block;margin-top:12px}
+.rep{border:1px solid;border-radius:8px;padding:6px;font-size:13px}
+.level0,[data-level=green]{--signal:#95e5a0}
+.level1,[data-level=yellow]{--signal:#f9cc67}
+.level2,[data-level=red]{--signal:#ff958a}
+.rep,#coachCard[data-level] strong{color:var(--signal,var(--lime))}
+#coachCard[data-level]{border-left:5px solid var(--signal,var(--line))}
+#calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;max-width:480px}
+#calendar button{padding:9px 0}
+#diary{white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;overflow-wrap:anywhere}
+.light{color-scheme:light;--bg:#f1f5ef;--card:white;--line:#c4d3c8;--muted:#495e50;--lime:#31713e}
+.light body{color:#162b20}
+.light :is(button,input,select,textarea,.coach-card,.role-card,.panel,.plan,dialog,.monitor){background:var(--card);color:#162b20}
+.light .primary,.light #dock>*:hover,.light #dock>*:focus,.light .brand i{background:#b5ec6c;color:#142911}
+.light .screen,.light .screen button,.light .chip{color:white;background:#17271e}
+.light .ownerWorkspace #inbox,.light .role-grid button:hover,.light .role-grid button:focus-visible,.light .coach-card[data-tone]{background:#e5f0e4}
+.light #dock a:focus,.light #dock a:hover{color:white}
+.light #coach{background:var(--card)}
+.light #coachCard strong,.light .rep{color:#183427}
+.light .rep{border-bottom:4px solid var(--signal)}
+@media(max-width:700px){.duo{grid-template-columns:1fr}#home .actions{flex-wrap:wrap;gap:6px}#home .actions button{font-size:13px;padding:11px}#home .heading{gap:10px}#home h2{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}dialog[open],#home{animation:appear .24s ease-out}button{transition:background-color .16s,border-color .16s}@keyframes appear{from{opacity:0;transform:translateY(6px)}}}

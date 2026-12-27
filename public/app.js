@@ -1,3 +1,4 @@
+import { dashboard, speech, capture, chime } from './plus.js';
 import { track } from './pose.js';
 import { exercises } from './exercises.js';
 import { createDemo } from './demo.js';
@@ -74,6 +75,8 @@ async function history() {
     const result = await api('history');
     if (version !== historyVersion) return;
     name = result.name;
+    home(result);
+    offerResume(result);
     showProfile(result.profile);
     weeklyChart(result.week);
     $('account').textContent = name || 'Account';
@@ -98,7 +101,7 @@ function cue(message, label = 'Workout coach', tone = 'neutral') {
   if ($('coachCard').dataset.tone !== tone) $('coachCard').dataset.tone = tone;
 }
 function say(message) {
-  if (voice && window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(message)); }
+  if (voice && window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(speech(message,exercises[workout.exercise])); }
 }
 function routine() {
   const weighted = $('equipment').value === 'weights', quick = $('length').value === 'quick';
@@ -122,6 +125,11 @@ function draw() {
   $('repProgress').max = Number($('target').value) || 1;
   $('repProgress').value = workout?.current || 0;
   $('settings').disabled = !idle;
+  if(workout && ['paused','active','rest'].includes(state)){
+    const entry={...workout,ms:elapsed()*1000,sets:+$('sets').value,target:+$('target').value,name};
+    if(state==='rest'){entry.current=0;entry.set++;entry.setReviews=[]}
+    sessionStorage.fitDraft=JSON.stringify(entry);
+  }
   $('recoveryLink').hidden = !idle;
   for (const element of document.querySelectorAll('.machineCoach,#routine button,#planDays button,#openSetup,#equipment,#length,#account')) element.disabled = !idle;
   $('reps').textContent = workout?.current || 0;
@@ -140,6 +148,7 @@ function draw() {
 }
 function halt() {
   if (state === 'active') workout.ms += performance.now()-workout.since;
+  capture(null); $('coachCard').removeAttribute('data-level');
   stopCamera?.(); stopCamera = null;
 }
 function activate() {
@@ -148,15 +157,22 @@ function activate() {
   cue(workout.camera ? 'Allow camera access and move into position.' : 'Add a rep after each full movement.');
   if (workout.camera) stopCamera = track(document.querySelector('video'),$('poseOverlay'),workout.exercise,
     handlePose,
-    message => { stopCamera?.(); stopCamera = null; workout.camera = false; cue(message); draw(); });
+    message => { capture(null); stopCamera?.(); stopCamera = null; workout.camera = false; cue(message); draw(); });
   draw();
 }
 function handlePose(result) {
+  if($('record').checked) capture(document.querySelector('.screen video').srcObject);
+  $('coachCard').dataset.level=result.trackingLost||result.calibrating ? 'setup' :
+    result.adjusting||result.review?.drifted?'red':result.mild||result.review?.steady===false?'yellow':'green';
   const now = performance.now();
+  if(result.trackingLost && !workout.lost){
+    say(result.cue); workout.lost=true;
+  }else if(!result.trackingLost) workout.lost=false;
   if (result.review) {
     const { steady, improved } = result.review;
     workout.setReviews.push(result.review);
     workout.reviewed++;
+    workout.details.push([result.peak,steady?0:result.review.drifted?2:1]);
     if (steady) workout.steady++;
     cue(result.cue, improved ? 'Improved rep' : steady ? 'Steady rep' : 'Next rep', steady || improved ? 'praise' : 'adjust');
     say(result.cue);
@@ -179,7 +195,7 @@ function summarizeSet() {
   $('setReview').textContent = 'Set ' + workout.set + ' · ' + formSummary(workout.exercise,steady,reviews.length) +
     '.' + (improved ? ' Improved after feedback on ' + quantity(improved,'rep') + '.' : '');
 }
-function nextSet() { workout.set++; workout.current = 0; workout.setReviews = []; activate(); }
+function nextSet() { chime(); workout.set++; workout.current = 0; workout.setReviews = []; activate(); }
 function addRep(coached = false) {
   if (state !== 'active') return;
   workout.current++; workout.total++;
@@ -202,10 +218,11 @@ async function finish() {
   if (workout.total) {
     try {
       await api('workouts',{id:workout.id,exercise:workout.exercise,reps:workout.total,
-        sets:workout.set - Number(workout.current === 0),seconds:elapsed(),reviewed:workout.reviewed,steady:workout.steady});
+        sets:workout.set - Number(workout.current === 0),seconds:elapsed(),reviewed:workout.reviewed,steady:workout.steady,details:workout.details});
     } catch { state = 'retry'; cue('Could not save. Keep this tab open and retry.'); draw(); return; }
     cue('Saved ' + quantity(workout.total,'rep') + ' of ' + exercises[workout.exercise].name + ' in ' + clock(elapsed()) + '.');
   } else cue('Session ended with zero reps.');
+  sessionStorage.removeItem('fitDraft'); $('record').checked=false;
   workout = null; state = 'idle'; draw(); await history();
 }
 $('start').onclick = () => {
@@ -215,7 +232,7 @@ $('start').onclick = () => {
   if (state === 'idle') {
     if (![$('sets'),$('target')].every(field => field.reportValidity())) return;
     $('setReview').hidden = true;
-    workout = { id:crypto.randomUUID(),exercise:$('exercise').value,camera:$('mode').value === 'camera',set:1,current:0,total:0,ms:0,reviewed:0,steady:0,setReviews:[] };
+    workout = { id:crypto.randomUUID(),exercise:$('exercise').value,camera:$('mode').value === 'camera',set:1,current:0,total:0,ms:0,reviewed:0,steady:0,details:[],setReviews:[] };
   }
   activate();
 };
@@ -225,6 +242,7 @@ function setupCue() {
   if ($('machineReference').dataset.exercise !== $('exercise').value) $('machineReference').hidden = true;
   const camera = $('mode').value === 'camera';
   const profile = exercises[$('exercise').value];
+  $('tip').textContent = 'Form focus · '+profile.check.correction;
   cue(camera ? profile.setup : 'Tap Add rep after each completed movement.',
     camera ? profile.name + ' coach' : 'Workout coach');
   draw();
@@ -259,10 +277,32 @@ async function authenticate(action) {
   accountBusy = true;
   try {
     await api(action,action === 'logout' ? {} : {name:$('username').value,password:$('password').value,role:selectedRole});
+    sessionStorage.removeItem('fitDraft');
     $('accountForm').reset(); location.replace('/');
   } catch (e) { $('authError').textContent = e.message; }
   finally { accountBusy = false; }
 }
 $('accountForm').onsubmit = e => { e.preventDefault(); authenticate(e.submitter?.value || 'login'); };
 $('logout').onclick = () => authenticate('logout');
+function offerResume(result){
+  const draft=JSON.parse(sessionStorage.fitDraft||'null');
+  if(!draft || draft.name!==result.name || result.workouts.some(w=>w.id===draft.id)) return;
+  const resume=document.createElement('button');
+  resume.dataset.resume='';
+  resume.textContent='Resume · '+exercises[draft.exercise].name+' · '+draft.total+' reps';
+  resume.onclick=()=>{
+    if(state!=='idle'||JSON.parse(sessionStorage.fitDraft||'null')?.id!==draft.id)return;
+    $('sets').value=draft.sets; $('target').value=draft.target;
+    $('exercise').value=draft.exercise; $('mode').value=draft.camera?'camera':'manual';
+    workout=draft;state='paused';setupCue();$('studio').scrollIntoView();resume.remove();
+  };
+  $('quick').prepend(resume);
+}
+const home=dashboard(api,(id,plan,start)=>{
+  if(state!=='idle') return $('studio').scrollIntoView();
+  $('exercise').value=id;
+  if(plan){ $('sets').value=plan.sets; $('target').value=plan.reps; }
+  setupCue(); $('studio').scrollIntoView();
+  if(start) $('start').click();
+});
 routine(); setupCue(); history(); club.refresh();

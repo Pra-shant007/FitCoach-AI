@@ -7,10 +7,11 @@ A browser-based workout tracker with a Node.js API and SQLite storage. Start a c
 Install Node.js 24 or later. From this directory run:
 
 ```sh
+npm ci
 npm start
 ```
 
-Open http://localhost:3000. The server uses Node's bundled SQLite driver and needs no npm packages. Run `npm test` to verify rep counting and API persistence. The server serves the current app from `public/`.
+Open http://localhost:3000. The server uses Node's bundled SQLite driver. Set APP_ORIGIN to your HTTPS origin (without trailing slash) for passkeys on custom domains. Run `npm test` to verify rep counting and API persistence. The server serves the current app from `public/`.
 
 ## Install and share on a phone
 
@@ -51,3 +52,11 @@ Guest workouts belong to a 90-day browser cookie. Create an account in that brow
 
 Camera tracking loads a pinned MediaPipe Pose model from jsDelivr. It requires internet access, camera permission and HTTPS (or localhost). Video is processed in the browser. Saved workout records include exercise, time, session identifiers, rep and set totals, and aggregate form feedback. Manual counting also works when tracking is unavailable.
 
+
+## Training and gym tools
+
+The home screen shows your recent form, streak and routine. An unfinished workout can resume in the same browser tab after a refresh. Reminders run while the app is open. Hindi covers dashboard controls, quick answers and spoken coaching where the device has a Hindi voice. Quick answers use local rules and your plan. Camera estimates describe one alignment check per movement. The journal compares the latest 100 sessions. Recording is opt-in and local. Download clips before leaving the page.
+
+Under Preferences, confirm your password to enroll a passkey. Use HTTPS or localhost. For production set APP_ORIGIN to the public origin. Passkey challenges and five-minute attendance links are held in memory on one instance. A restart invalidates outstanding challenges and attendance links. Print equipment QR codes from Manage gym, selecting a unit for each label. Members scan with their phone camera. Attendance and monthly receipt totals use Indian time. Membership payments are manually logged receipts, separate from platform checkout. A challenge invite shares names and active-day counts within the group.
+
+Recovery check-ins and exercise notes are private to the account. The share action includes the recorded scores and notes. Use clinician-approved exercises and instructions. The app does not determine clearance or progress an injury plan.

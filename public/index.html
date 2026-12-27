@@ -6,20 +6,28 @@
   <title>FitCoach AI · Workout studio</title><link rel="stylesheet" href="/style.css">
   <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
-</head>
+<link rel="stylesheet" href="/plus.css"><script defer src="/passkey.js"></script></head>
 <body>
 <header><div class="bar"><a class="brand" href="/"><i aria-hidden="true">ƒ</i> FitCoach <small>AI</small></a>
 <nav id="mainNav" aria-label="Main navigation" hidden><a id="gymNav" href="#club">Gym</a><a href="#studio">Studio</a><a id="recoveryLink" href="/recovery">Recovery</a><a href="#history">History</a><button id="account">Account</button></nav></div></header>
 <main>
-<section id="welcome"><p class="kicker">FitCoach AI</p><h1>Choose your role<span>.</span></h1><p>Sign in or create an account to enter your workspace.</p>
+<p id="linkHint" role="status"></p><section id="welcome"><p class="kicker">FitCoach AI</p><h1>Choose your role<span>.</span></h1><p>Sign in or create an account to enter your workspace.</p>
 <a class="guide-link" href="/guide">How to use FitCoach · Step-by-step guide</a>
 <p class="recovery-entry">Returning after an injury? <a class="guide-link" href="/recovery">Open Recovery</a></p>
 <div class="role-grid">
 <button data-role="member"><strong>Member</strong><span>Join your gym and train with live form feedback.</span><small></small></button>
 <button data-role="trainer"><strong>Trainer</strong><span>Connect to your gym with an owner invite and view its equipment.</span><small></small></button>
 <button data-role="owner"><strong>Gym owner / Admin</strong><span>Register your gym, see who joined and manage your machines.</span><small></small></button>
-</div><form id="publicGym" class="panel"><label>Find your gym<select name="gym" required aria-label="Find your gym"></select></label><button class="primary">Continue as a member</button></form><p id="entryStatus" role="status"></p><button id="guestEntry">Explore workouts as guest</button></section>
+</div><form id="publicGym" class="panel"><label>Find your gym<select name="gym" required aria-label="Find your gym"></select></label><button class="primary">Continue as a member</button></form><p id="entryStatus" role="status"></p><button id="guestEntry">Explore workouts as guest</button> <button id="keyLogin">Sign in with passkey</button></section>
 <div id="workspace" hidden>
+<section id="home">
+<div class="heading"><div><p class="kicker">Training overview</p><h2 id="hello">Welcome</h2></div><div class="actions"><button id="language">हिन्दी</button><button id="theme">Light mode</button></div></div>
+<div class="duo"><article class="panel hero"><p class="kicker" id="todayLabel">Today’s workout</p><h2 id="todayTitle"></h2><p id="schedule"></p><div class="actions" id="quick"></div></article>
+<article class="panel"><p class="kicker" id="trend"></p><div id="chartSlot"></div><small id="achieve"></small></article></div>
+<div class="actions shortcuts"><button id="explore">Explore muscles · 3D</button><button id="ask">Ask coach</button><button id="friends">Challenges</button><button id="prefs">Preferences</button></div>
+<p id="notice" role="status"></p><div id="desk"></div></section>
+<nav id="dock" aria-label="Shortcuts"><a href="#home">Home</a><a href="#baseline">Workout</a><a href="#studio">AI Coach</a><a href="#history">Progress</a><button id="me">Profile</button></nav>
+<dialog id="tool"><div class="dialog-head"><h2 id="toolTitle"></h2><button id="dismiss" aria-label="Close">×</button></div><div id="contents"></div><p role="status" id="toolError"></p></dialog>
 <section id="club" class="panel" hidden><p class="kicker" id="clubRole"></p><h2 id="clubTitle"></h2><p id="clubInfo"></p>
 <form id="createGym" hidden><div class="pair"><label>Gym name<input name="name" maxlength="80" required></label><label>Area or city<input name="area" maxlength="100" required></label></div><label>Member capacity<input name="capacity" type="number" min="1" max="100000" value="50" required></label><p>Monthly base ₹2,000. Capacity above 50 adds ₹500, above 150 adds ₹1,000. Each machine unit adds ₹100, up to ₹5,000 total.</p><button class="primary">Register gym</button></form>
 <p id="applicationStatus" role="status"></p><form id="joinGym" hidden><label>Registered gyms<select name="gym" required></select></label><div id="applicantDetails"><div class="pair"><label>Full name<input name="fullName" autocomplete="name" maxlength="80"></label><label>Phone or email (optional)<input name="contact" maxlength="100"></label></div><p>Your selected gym owner will see these details to review your request.</p></div><label id="trainerInvite" hidden>Trainer invite code<input name="code" maxlength="32"></label><button class="primary">Request membership</button></form>
@@ -47,13 +55,13 @@
 <div class="panel"><h2>Session setup</h2><figure id="machineReference" hidden><img alt="" hidden><figcaption></figcaption></figure><fieldset id="settings">
 <label>Exercise<select id="exercise"></select></label>
 <div class="pair"><label>Sets<input id="sets" type="number" min="1" max="20" value="3" required></label><label>Reps per set<input id="target" type="number" min="1" max="100" value="10" required></label></div>
-<label>Tracking<select id="mode"><option value="camera">Camera tracking</option><option value="manual">Manual counting</option></select></label></fieldset>
+<label>Tracking<select id="mode"><option value="camera">Camera tracking</option><option value="manual">Manual counting</option></select></label><label><input id="record" type="checkbox"> Record this set locally · no upload</label></fieldset><div id="clips"></div><p id="tip"></p>
 <div id="coachCard" class="coach-card"><strong id="coachLabel">Curl form coach</strong>
 <p class="cue" id="cue" role="status">Stand side-on with your shoulder, elbow and wrist in view.</p></div>
 <div class="actions"><button class="primary" id="start">Start workout</button><button id="manual" hidden>Add rep</button><button id="finish" hidden>Finish</button></div></div></div>
 <p id="setReview" role="status" hidden></p></section>
 <section class="plan"><div><p class="kicker">Workout plan</p><h2>Build a routine</h2></div><label>Equipment<select id="equipment"><option value="body">Bodyweight</option><option value="weights">Dumbbells</option></select></label><label>Session length<select id="length"><option value="quick">Quick session</option><option value="long">Longer session</option></select></label><div id="routine"></div></section>
-<section id="history"><p class="kicker">Workout journal</p><h2>Last seven days</h2><div id="week" aria-label="Daily rep totals"></div><h2>Recent sessions</h2><p id="historyInfo"></p><div id="logs"></div></section></div></main>
+<section id="history"><p class="kicker">Workout journal</p><div id="report" class="panel"></div><div id="week" aria-label="Daily rep totals"></div><h2>Recent sessions</h2><p id="historyInfo"></p><div id="logs"></div></section></div></main>
 <footer class="app-actions" aria-label="App options"><button id="installApp" hidden>Install FitCoach</button><button id="shareApp" hidden>Share app</button><span id="appMessage" role="status"></span></footer>
 <dialog id="installHelp" aria-labelledby="installTitle"><h2 id="installTitle">Install FitCoach</h2><p id="installSteps"></p><form method="dialog"><button>Done</button></form></dialog>
 <dialog id="profile"><form id="accountForm"><div class="dialog-head"><h2>Account</h2><button type="button" id="close" aria-label="Close account">×</button></div><p id="accountInfo"></p>

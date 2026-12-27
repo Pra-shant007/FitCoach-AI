@@ -54,7 +54,7 @@ function formCoach({check, setup}) {
     } else driftSince = undefined;
     const warning = sustained >= limit && !warned;
     if (warning) warned = true;
-    const result = { reference, warning, adjusting: warned && drift >= limit*2/3 };
+    const result = { reference, warning, mild:band===1, adjusting: warned && drift >= limit*2/3 };
     if (rep) {
       const improved = previous >= limit && sustained <= previous - limit*0.4;
       const steady = sustained < limit*2/3;
@@ -75,7 +75,7 @@ export async function createPoseModel() {
 export function counter(exercise) {
   const profile = exercises[exercise];
   const required = [...new Set([...profile.motion,...profile.check.points])];
-  let phase = 0, lastSide = -1;
+  let peak, phase = 0, lastSide = -1;
   let coach, lastFrame;
   return (points, width, height, now = performance.now()) => {
     const confidence = [0,1].map(side => Math.min(...required.map(i => {
@@ -89,7 +89,7 @@ export function counter(exercise) {
     const angle = visible ? measure(joints,width,height) : NaN;
     const form = visible ? measure(checked,width,height) : NaN;
     if (!Number.isFinite(angle) || !Number.isFinite(form)) {
-      phase = 0; lastSide = -1; return { trackingLost:true, cue:'Adjust the camera. ' + profile.setup };
+      phase = 0; lastSide = -1; return { trackingLost:true, cue:(joints.some(p=>p && (p.x<0||p.x>1||p.y<0||p.y>1))?'Step back into frame. ':'Adjust the camera. ') + profile.setup };
     }
     if (side !== lastSide || now - lastFrame > 800) {
       phase = 0;
@@ -103,9 +103,13 @@ export function counter(exercise) {
     const rep = phase === 2 && atStart;
     const coaching = coach(form, atStart, rep, now);
     if (coaching.calibrating) return { joints, ...coaching };
+    if(!phase || (atStart && !rep)) peak=angle;
+    else peak=start>end ? Math.min(peak,angle) : Math.max(peak,angle);
+    const measured=Math.round(peak);
+    if(rep) peak=angle;
     if (atStart) phase = 1;
     else if (phase === 1 && atEnd) phase = 2;
-    return { joints, checked, rep, cue: phase === 2 ? 'Return to the starting position.' :
+    return { joints, checked, peak:measured, rep, cue: phase === 2 ? 'Return to the starting position.' :
       phase === 1 ? 'Tracking your movement.' : 'Move to the starting position.', ...coaching };
   };
 }
@@ -197,7 +201,7 @@ export function track(video, canvas, exercise, onPose, onError) {
         if (result.checked) {
           ctx.beginPath();
           result.checked.forEach((p,i) => ctx[i ? 'lineTo' : 'moveTo'](p.x*canvas.width,p.y*canvas.height));
-          ctx.strokeStyle = result.adjusting ? '#ffb575' : '#89dfda'; ctx.stroke();
+          ctx.strokeStyle = result.adjusting ? '#ff706e' : result.mild ? '#ffcf63' : '#95ed87'; ctx.stroke();
         }
         if (result.checked?.length === 2) {
           const [origin, end] = result.checked;

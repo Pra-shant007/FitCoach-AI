@@ -1,5 +1,7 @@
 *
 !package.json
+!package-lock.json
+!extras.js
 !server.js
 !gym.js
 !billing.js

@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101713"><title>Recovery · FitCoach AI</title>
   <link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-</head>
+<link rel="stylesheet" href="/plus.css"></head>
 <body>
 <header><div class="bar"><a class="brand" href="/"><i aria-hidden="true">ƒ</i> FitCoach <small>AI</small></a><a class="guide-link" href="/">Back to app</a></div></header>
 <main class="recovery">
@@ -38,7 +38,12 @@
       <div id="moves"></div>
     </section>
   </div>
-</main>
+<section class="panel" id="journal"><p class="kicker">Recovery journal</p><h2>Daily check-in</h2>
+<form id="checkin"><label>Day<input type="date" id="logDay" required></label>
+<div class="pair"><label>Pain · 0 none to 10 severe<input id="pain" type="number" min="0" max="10" required></label>
+<label>Comfort · 0 low to 10 high<input id="comfort" type="number" min="0" max="10" required></label></div>
+<button class="primary">Save day</button> <button id="exportLog" type="button">Share report</button></form>
+<p id="logStatus" role="status"></p><div id="calendar"></div><pre id="diary"></pre></section></main>
 <dialog id="session" aria-labelledby="sessionName">
   <p class="kicker" id="sessionArea"></p>
   <h2 id="sessionName"></h2>

@@ -1,6 +1,8 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY package.json server.js gym.js billing.js ./
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY server.js gym.js billing.js extras.js ./
 COPY public ./public
 RUN apk add --no-cache su-exec
 ENV NODE_ENV=production PORT=3000

@@ -50,7 +50,9 @@ async function request(data) {
   return result;
 }
 const label = move => [move.area,move.injury].filter(Boolean).join(' · ');
+import { journal } from './journal.js';
 function render(plan) {
+  journal.refresh();
   $('planStatus').textContent = plan.length ? '' : 'Choose an injury area to add your first exercise.';
   $('moves').replaceChildren(...plan.map(move => {
     const card = document.createElement('article');
@@ -163,6 +165,7 @@ function sessionCoach(move) {
 }
 
 function startSession(move) {
+  if(journal.alert && !confirm('Pain logged today. Stop if symptoms worsen. Continue only within your clinician’s instructions.')) return;
   const timed = move.unit === 'seconds', session = crypto.randomUUID();
   let value = 0, timer, started;
   $('sessionArea').textContent = label(move);

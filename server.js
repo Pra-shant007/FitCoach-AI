@@ -31,6 +31,8 @@ const columns = db.prepare('PRAGMA table_info(workouts)').all();
 for (const column of ['reviewed','steady']) {
   if (!columns.some(info => info.name === column)) db.exec('ALTER TABLE workouts ADD COLUMN ' + column + ' INTEGER NOT NULL DEFAULT 0');
 }
+import { extras } from './extras.js';
+if (!columns.some(c=>c.name==='details')) db.exec('ALTER TABLE workouts ADD COLUMN details TEXT');
 const files = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','text/javascript']],
  ['/guide',['guide.html','text/html']],
  ['/recovery',['recovery.html','text/html']], ['/recovery.js',['recovery.js','text/javascript']],
@@ -45,10 +47,16 @@ const files = new Map([['/', ['index.html','text/html']], ['/app.js',['app.js','
  ['/setup.js',['setup.js','text/javascript']], ['/plan.js',['plan.js','text/javascript']],
  ['/pose.js',['pose.js','text/javascript']], ['/style.css',['style.css','text/css']]].map(([url,[name,type]]) =>
  [url, { type, body: readFileSync(new URL('./public/' + name, import.meta.url)) }]));
+for(const name of ['plus.js','plus.css','body.js','desk.js','journal.js','three.module.js','three.core.js','passkey.js']){
+  const path=name.startsWith('three.') ? './node_modules/three/build/'+name :
+    name==='passkey.js' ? './node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js' : './public/'+name;
+  files.set('/'+name,{type:name.endsWith('.css')?'text/css':'text/javascript',body:readFileSync(new URL(path,import.meta.url))});
+}
 const derive = promisify(scrypt);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const clubs = gymService(db,fail);
+const extra=extras(db,fail,clubs);
 const billing = gymBilling(db,fail);
 function workspace(result) {
   if (result.role === 'owner' && result.gym) result.gym.invoice = billing.status(result.gym);
@@ -65,6 +73,21 @@ setInterval(() => {
   for (const [key, entry] of throttles) if (entry.until < Date.now()) throttles.delete(key);
   db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
 }, 60000).unref();
+function mergeGuest(user,owner){
+  if (user && !user.name) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('INSERT OR IGNORE INTO recovery_moves SELECT ?,id,area,injury,movement,notes,unit,target FROM recovery_moves WHERE owner=?').run(owner,user.id);
+      db.prepare('INSERT OR IGNORE INTO recovery_sessions SELECT ?,move,id,completed FROM recovery_sessions WHERE owner=?').run(owner,user.id);
+      db.prepare('INSERT OR IGNORE INTO diary SELECT ?,day,pain,comfort FROM diary WHERE person=?').run(owner,user.id);
+      db.prepare('DELETE FROM recovery_moves WHERE owner=?').run(user.id);
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    db.prepare('INSERT OR IGNORE INTO training_profiles SELECT ?,details FROM training_profiles WHERE owner=?').run(owner,user.id);
+    db.prepare('INSERT OR IGNORE INTO workouts(owner,id,exercise,reps,sets,seconds,date,reviewed,steady,details) SELECT ?,id,exercise,reps,sets,seconds,date,reviewed,steady,details FROM workouts WHERE owner=?')
+      .run(owner,user.id);
+  }
+}
 function issue(res, owner) {
   const token = randomBytes(32).toString('hex');
   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token), owner, Date.now() + ttl * 1000);
@@ -135,14 +158,38 @@ async function api(req,res,path) {
   }
   if (req.method === 'GET' && path === '/api/history') {
     const profile = user && db.prepare('SELECT details FROM training_profiles WHERE owner=?').get(user.id);
-    return { profile:profile ? JSON.parse(profile.details) : null, name: user?.name || null, week: user ? db.prepare(
+    const activeDays=user?db.prepare("SELECT DISTINCT date(date,'+330 minutes') day FROM workouts WHERE owner=?").all(user.id).map(r=>r.day):[];
+    const record=user?db.prepare('SELECT max(reps) best FROM workouts WHERE owner=?').get(user.id).best:0;
+    return { activeDays,record,profile:profile ? JSON.parse(profile.details) : null, name: user?.name || null, week: user ? db.prepare(
       "SELECT date, reps FROM workouts WHERE owner=? AND date>=? ORDER BY date"
     ).all(user.id, new Date(Date.now()-7*86400000).toISOString()) : [], workouts: user ? db.prepare(
-      'SELECT id,exercise,reps,sets,seconds,date,reviewed,steady FROM workouts WHERE owner=? ORDER BY date DESC LIMIT 100'
+      'SELECT id,exercise,reps,sets,seconds,date,reviewed,steady,details FROM workouts WHERE owner=? ORDER BY date DESC LIMIT 100'
     ).all(user.id) : [] };
   }
   if (req.method !== 'POST') fail(404,'Route unavailable.');
-  const data = await input(req,path === '/api/gym/machine' && user?.role === 'owner' ? 360000 : 4096);
+  const data = await input(req,path === '/api/workouts' || path === '/api/plus' ? 64000 : path === '/api/gym/machine' && user?.role === 'owner' ? 360000 : 4096);
+  if(path==='/api/plus'){
+    limit('plus'+(user?.id||ip),100);
+    if(data.action==='key'){
+      limit('auth'+ip,30);
+      if(data.register && (!user?.name || typeof data.password!=='string' || data.password.length>128 ||
+         !timingSafeEqual(await derive(data.password,user.salt,64),Buffer.from(user.hash,'hex')))) fail(401,'Confirm your current password.');
+    }
+    let account=user;
+    if(!user && data.action==='diary'){
+      if(!data.day) return {days:[],sessions:[]};
+      account={id:db.prepare('INSERT INTO users DEFAULT VALUES').run().lastInsertRowid};
+      issue(res,account.id);
+    }
+    const result=await extra(account,data,req.headers.origin);
+    if(result.login){
+      mergeGuest(user,result.login);
+      if(key) db.prepare('DELETE FROM sessions WHERE token=?').run(key);
+      issue(res,result.login);
+      return {};
+    }
+    return result;
+  }
   if (path === '/api/recovery') {
     limit('recovery'+(user?.id || ip),90);
     return updateRecovery(user,res,data);
@@ -186,18 +233,7 @@ async function api(req,res,path) {
       if (!existing || !timingSafeEqual(hash,Buffer.from(existing.hash,'hex'))) fail(401,'Incorrect username or password.');
       if (existing.role !== role) fail(403,'Choose the role used when you created this account.');
       owner = existing.id;
-      if (user && !user.name) {
-        db.exec('BEGIN IMMEDIATE');
-        try {
-          db.prepare('INSERT OR IGNORE INTO recovery_moves SELECT ?,id,area,injury,movement,notes,unit,target FROM recovery_moves WHERE owner=?').run(owner,user.id);
-          db.prepare('INSERT OR IGNORE INTO recovery_sessions SELECT ?,move,id,completed FROM recovery_sessions WHERE owner=?').run(owner,user.id);
-          db.prepare('DELETE FROM recovery_moves WHERE owner=?').run(user.id);
-          db.exec('COMMIT');
-        } catch (error) { db.exec('ROLLBACK'); throw error; }
-        db.prepare('INSERT OR IGNORE INTO training_profiles SELECT ?,details FROM training_profiles WHERE owner=?').run(owner,user.id);
-        db.prepare('INSERT OR IGNORE INTO workouts(owner,id,exercise,reps,sets,seconds,date,reviewed,steady) SELECT ?,id,exercise,reps,sets,seconds,date,reviewed,steady FROM workouts WHERE owner=?')
-          .run(owner,user.id);
-      }
+      mergeGuest(user,owner);
     } else {
       if (db.prepare('SELECT id FROM users WHERE name=?').get(name)) fail(409,'Username unavailable.');
       if (user) {
@@ -223,8 +259,12 @@ async function api(req,res,path) {
       owner = db.prepare('INSERT INTO users DEFAULT VALUES').run().lastInsertRowid;
       issue(res,owner);
     }
-    db.prepare('INSERT INTO workouts(owner,id,exercise,reps,sets,seconds,date,reviewed,steady) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO NOTHING')
-      .run(owner,id,exercise,reps,sets,seconds,new Date().toISOString(),reviewed,steady);
+    const details=data.details;
+    if(details!==undefined && (!Array.isArray(details)||details.length!==reviewed ||
+      details.some(r=>!Array.isArray(r)||r.length!==2||!Number.isInteger(r[0])||r[0]<0||r[0]>180||![0,1,2].includes(r[1])) ||
+      details.filter(r=>!r[1]).length!==steady)) fail(400,'Invalid rep data.');
+    db.prepare('INSERT INTO workouts(owner,id,exercise,reps,sets,seconds,date,reviewed,steady,details) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO NOTHING')
+      .run(owner,id,exercise,reps,sets,seconds,new Date().toISOString(),reviewed,steady,details?JSON.stringify(details):null);
     return {};
   }
   fail(404,'Route unavailable.');

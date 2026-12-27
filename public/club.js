@@ -50,6 +50,7 @@ export function gymWorkspace(api,openAuth,onVisibility,openCoach) {
   function draw(result) {
     const first = !info;
     info = result;
+    window.dispatchEvent(new CustomEvent('gymchange',{detail:{...result,openCoach}}));
     for (const card of document.querySelectorAll('[data-role]')) card.querySelector('small').textContent = price(card.dataset.role);
     const {role,gym,directory,application} = info, owner = role === 'owner';
     $('club').classList.toggle('ownerWorkspace',owner && !!gym);
